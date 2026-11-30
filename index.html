@@ -1,0 +1,1941 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GPK BOX SMART - IPTV Player</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- HLS.js for .m3u8 / live TV stream playback -->
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.7"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Google Fonts: Inter & Noto Sans Arabic (for Kurdish Badini Arabic Script) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --accent-glow: rgba(59, 130, 246, 0.45);
+      --bg-main: #090d16;
+      --bg-panel: #111827;
+      --bg-card: #1a2234;
+    }
+
+    /* Theme Presets */
+    [data-theme="blue"] {
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --accent-glow: rgba(59, 130, 246, 0.45);
+    }
+    [data-theme="emerald"] {
+      --accent: #10b981;
+      --accent-hover: #059669;
+      --accent-glow: rgba(16, 185, 129, 0.45);
+    }
+    [data-theme="purple"] {
+      --accent: #a855f7;
+      --accent-hover: #9333ea;
+      --accent-glow: rgba(168, 85, 247, 0.45);
+    }
+    [data-theme="gold"] {
+      --accent: #f59e0b;
+      --accent-hover: #d97706;
+      --accent-glow: rgba(245, 158, 11, 0.45);
+    }
+    [data-theme="crimson"] {
+      --accent: #ef4444;
+      --accent-hover: #dc2626;
+      --accent-glow: rgba(239, 68, 68, 0.45);
+    }
+
+    body {
+      font-family: 'Inter', 'Noto Sans Arabic', sans-serif;
+      background-color: var(--bg-main);
+      color: #f8fafc;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    [dir="rtl"] body, [dir="rtl"] * {
+      font-family: 'Noto Sans Arabic', 'Inter', sans-serif;
+    }
+
+    /* Smart TV D-Pad / Keyboard Focus Ring */
+    .tv-focusable:focus,
+    .tv-focusable:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
+      box-shadow: 0 0 20px var(--accent-glow);
+      transform: scale(1.015);
+      z-index: 20;
+    }
+
+    .tv-focusable {
+      transition: transform 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
+    }
+
+    .accent-bg {
+      background-color: var(--accent);
+    }
+    .accent-bg:hover {
+      background-color: var(--accent-hover);
+    }
+    .accent-text {
+      color: var(--accent);
+    }
+    .accent-border {
+      border-color: var(--accent);
+    }
+
+    /* Custom Scrollbar for Smart TV & Desktop */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.6);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.3);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--accent);
+    }
+
+    /* Fullscreen Theater Mode */
+    .theater-active #sidebar-panel {
+      display: none !important;
+    }
+    .theater-active #player-container {
+      height: calc(100vh - 64px) !important;
+    }
+
+    /* Realistic Cloth Flag Fluttering in the Wind */
+    @keyframes realFlagCloth {
+      0% {
+        transform: perspective(320px) rotateY(-12deg) rotateX(2deg) skewY(-2deg);
+      }
+      25% {
+        transform: perspective(320px) rotateY(-4deg) rotateX(-1.5deg) skewY(1.5deg);
+      }
+      50% {
+        transform: perspective(320px) rotateY(10deg) rotateX(1.5deg) skewY(-1.5deg);
+      }
+      75% {
+        transform: perspective(320px) rotateY(3deg) rotateX(-2deg) skewY(2deg);
+      }
+      100% {
+        transform: perspective(320px) rotateY(-12deg) rotateX(2deg) skewY(-2deg);
+      }
+    }
+    @keyframes flagWindShadow {
+      0%, 100% {
+        background-position: 0% 50%;
+      }
+      50% {
+        background-position: 100% 50%;
+      }
+    }
+    @keyframes sunSpinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .kurdish-flag-wave {
+      position: relative;
+      animation: realFlagCloth 2.6s ease-in-out infinite;
+      transform-origin: left center;
+      box-shadow: 4px 6px 14px rgba(0, 0, 0, 0.65);
+    }
+    .kurdish-flag-ripple {
+      background: linear-gradient(
+        105deg,
+        rgba(255, 255, 255, 0.28) 0%,
+        rgba(0, 0, 0, 0.25) 22%,
+        rgba(255, 255, 255, 0.32) 45%,
+        rgba(0, 0, 0, 0.28) 68%,
+        rgba(255, 255, 255, 0.25) 88%,
+        rgba(0, 0, 0, 0.2) 100%
+      );
+      background-size: 220% 100%;
+      animation: flagWindShadow 2.2s linear infinite;
+      mix-blend-mode: overlay;
+    }
+    .kurdish-sun-spin {
+      animation: sunSpinSlow 24s linear infinite;
+      transform-origin: 50px 30px;
+    }
+  </style>
+</head>
+<body data-theme="blue" class="min-h-screen flex flex-col select-none">
+
+  <!-- Toast Notification Banner (Replaces alert) -->
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none w-11/12 max-w-md"></div>
+
+  <!-- Top Navigation Header (Smart TV & Mobile Optimized) -->
+  <header class="h-16 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 px-3 sm:px-6 flex items-center justify-between sticky top-0 z-30">
+    <!-- Brand Logo -->
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl accent-bg flex items-center justify-center shadow-lg shadow-blue-500/20">
+        <i data-lucide="tv" class="w-6 h-6 text-white"></i>
+      </div>
+      <div>
+        <h1 class="text-lg sm:text-xl font-extrabold tracking-tight flex items-center gap-2">
+          <span>GPK BOX</span>
+          <span class="text-xs font-bold px-2 py-0.5 rounded-md accent-bg text-white uppercase tracking-wider">SMART</span>
+        </h1>
+        <p id="active-playlist-label" class="text-xs text-slate-400 truncate max-w-[140px] sm:max-w-[240px]">Free-TV Global Playlist</p>
+      </div>
+    </div>
+
+    <!-- Center Search Bar (Hidden on very small screens) -->
+    <div class="hidden md:flex items-center flex-1 max-w-md mx-4">
+      <div class="relative w-full">
+        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 start-3.5"></i>
+        <input
+          id="search-input"
+          type="text"
+          data-i18n-placeholder="searchPlaceholder"
+          placeholder="Search channels or categories..."
+          class="tv-focusable w-full bg-slate-800/90 border border-slate-700 rounded-xl py-2 ps-10 pe-9 text-sm text-white placeholder-slate-400 focus:outline-none"
+        />
+        <button id="clear-search-btn" class="hidden absolute top-1/2 -translate-y-1/2 end-2.5 text-slate-400 hover:text-white p-1">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Right Action Buttons -->
+    <div class="flex items-center gap-2 sm:gap-3">
+      <!-- Quick Language Toggle -->
+      <button
+        id="quick-lang-btn"
+        onclick="toggleLanguage()"
+        class="tv-focusable px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-semibold flex items-center gap-1.5"
+        title="Switch Language (English / کوردی بادینی)"
+      >
+        <i data-lucide="languages" class="w-4 h-4 accent-text"></i>
+        <span id="lang-badge-text">کوردی</span>
+      </button>
+
+      <!-- Settings & Playlists Modal Button -->
+      <button
+        id="open-settings-btn"
+        onclick="openSettingsModal()"
+        class="tv-focusable px-3.5 py-2 rounded-xl accent-bg text-white text-xs sm:text-sm font-bold flex items-center gap-2 shadow-md"
+      >
+        <i data-lucide="settings" class="w-4 h-4"></i>
+        <span data-i18n="settings">Settings</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Mobile Search Bar -->
+  <div class="md:hidden bg-slate-900 border-b border-slate-800 px-3 py-2">
+    <div class="relative w-full">
+      <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 start-3"></i>
+      <input
+        id="mobile-search-input"
+        type="text"
+        data-i18n-placeholder="searchPlaceholder"
+        placeholder="Search channels or categories..."
+        class="w-full bg-slate-800 border border-slate-700 rounded-xl py-2 ps-9 pe-8 text-sm text-white placeholder-slate-400 focus:outline-none"
+      />
+    </div>
+  </div>
+
+  <!-- Main Workspace: Video Player + Channel Guide -->
+  <main id="main-workspace" class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+
+    <!-- LEFT / TOP: Smart Channel Screen (Video Player) -->
+    <section id="player-section" class="w-full lg:w-7/12 xl:w-8/12 flex flex-col bg-black border-b lg:border-b-0 lg:border-e border-slate-800">
+      <!-- Video Wrapper -->
+      <div id="player-container" class="relative w-full aspect-video lg:aspect-auto lg:flex-1 bg-black flex items-center justify-center overflow-hidden group">
+        <video
+          id="video-player"
+          class="w-full h-full object-contain bg-black"
+          playsinline
+          autoplay
+        ></video>
+
+        <!-- Photo / Image Channel Screen (Used for uploaded photo channels) -->
+        <div id="photo-channel-screen" class="hidden absolute inset-0 bg-black flex items-center justify-center overflow-hidden z-10">
+          <img id="photo-channel-img" src="" alt="Channel Feed" class="w-full h-full object-cover transition-transform duration-1000 scale-105" />
+          <div class="absolute top-4 end-5 flex items-center gap-2 pointer-events-none">
+            <span class="text-slate-400/70 tracking-widest text-sm font-bold">★★★</span>
+          </div>
+        </div>
+
+        <!-- Loading / Buffering Spinner Overlay -->
+        <div id="player-loader" class="hidden absolute inset-0 bg-black/70 backdrop-blur-sm flex flex-col items-center justify-center gap-3 z-10">
+          <div class="w-12 h-12 border-4 border-slate-600 border-t-white rounded-full animate-spin"></div>
+          <p id="loader-text" class="text-sm font-medium text-slate-200" data-i18n="connectingStream">Connecting to live stream...</p>
+        </div>
+
+        <!-- Idle / Error Screen Overlay -->
+        <div id="player-placeholder" class="absolute inset-0 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 flex flex-col items-center justify-center p-6 text-center z-10">
+          <div class="w-20 h-20 rounded-2xl bg-slate-800/80 border border-slate-700 flex items-center justify-center mb-4 shadow-xl">
+            <i data-lucide="tv-2" class="w-10 h-10 accent-text"></i>
+          </div>
+          <h2 id="placeholder-title" class="text-xl sm:text-2xl font-bold text-white mb-2" data-i18n="welcomeTitle">GPK BOX SMART TV</h2>
+          <p id="placeholder-desc" class="text-sm text-slate-400 max-w-md mb-5" data-i18n="welcomeSubtitle">
+            Select any channel from the list to start watching live TV, or open Settings to add your M3U URL or file.
+          </p>
+          <div class="flex flex-wrap items-center justify-center gap-3">
+            <button onclick="playFirstChannel()" class="tv-focusable px-5 py-2.5 rounded-xl accent-bg text-white font-bold text-sm flex items-center gap-2 shadow-lg">
+              <i data-lucide="play" class="w-4 h-4"></i>
+              <span data-i18n="playFirst">Watch Channel #1</span>
+            </button>
+            <button onclick="openSettingsModal()" class="tv-focusable px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-semibold text-sm flex items-center gap-2">
+              <i data-lucide="folder-plus" class="w-4 h-4"></i>
+              <span data-i18n="managePlaylists">Playlists & Settings</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Top OSD Channel Info Banner (Visible on Hover/Tap/Zap) -->
+        <div id="player-osd-top" class="absolute top-0 inset-x-0 bg-gradient-to-b from-black/90 via-black/50 to-transparent p-4 flex items-center justify-between opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-20 pointer-events-none">
+          <div class="flex items-center gap-3">
+            <span id="osd-ch-num" class="px-2.5 py-1 rounded-lg accent-bg text-white font-extrabold text-sm">#1</span>
+            <div>
+              <h3 id="osd-ch-name" class="text-base sm:text-lg font-bold text-white leading-tight">Channel Name</h3>
+              <p id="osd-ch-group" class="text-xs text-slate-300">Category</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 mt-9 sm:mt-10">
+            <span id="osd-live-badge" class="px-2.5 py-1 rounded-md bg-red-600/90 text-white text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
+              <span data-i18n="live">LIVE</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Always-Visible Top GPKbox Broadcast Watermark (Small Screen & Fullscreen) -->
+        <div id="gpkbox-watermark" class="absolute top-2.5 end-2.5 sm:top-3.5 sm:end-3.5 z-20 pointer-events-none flex items-center gap-1.5 bg-slate-950/65 backdrop-blur-md border border-white/15 px-2.5 py-1 rounded-xl shadow-lg">
+          <span class="w-2 h-2 rounded-full accent-bg shadow-sm"></span>
+          <span class="text-xs sm:text-sm font-black tracking-wide text-white drop-shadow">GPK<span class="accent-text font-extrabold">box</span></span>
+        </div>
+
+        <!-- Always-Visible Waving Kurdish Flag & BJI KURDISTAN Broadcast Badge on All Channels -->
+        <div id="kurdistan-flag-overlay" class="absolute bottom-2.5 start-2.5 sm:bottom-3 sm:start-3 z-20 pointer-events-none flex items-center gap-2 bg-slate-950/70 backdrop-blur-md border border-white/15 px-2.5 py-1 rounded-xl shadow-xl">
+          <!-- Flagpole + Realistic Wind-Rippling Kurdistan Flag -->
+          <div class="flex items-center shrink-0">
+            <!-- Metallic Flagpole -->
+            <div class="w-0.5 h-6 sm:h-7 rounded-full bg-gradient-to-b from-amber-200 via-slate-300 to-slate-500 shadow"></div>
+            <!-- Waving Cloth Flag -->
+            <div class="kurdish-flag-wave w-9 h-5 sm:w-10 sm:h-6 rounded-e-sm overflow-hidden border-y border-e border-white/20">
+              <svg viewBox="0 0 100 60" class="w-full h-full block" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <!-- Real-Time Cloth Displacement Ripple Filter -->
+                  <filter id="kurdish-wind-filter" x="-10%" y="-15%" width="120%" height="130%">
+                    <feTurbulence type="fractalNoise" baseFrequency="0.025 0.06" numOctaves="2" seed="3" result="windNoise">
+                      <animate attributeName="baseFrequency" dur="3.4s" values="0.025 0.06;0.038 0.08;0.025 0.06" repeatCount="indefinite" />
+                    </feTurbulence>
+                    <feDisplacementMap in="SourceGraphic" in2="windNoise" scale="4.8" xChannelSelector="R" yChannelSelector="G" />
+                  </filter>
+                </defs>
+                <g filter="url(#kurdish-wind-filter)">
+                  <!-- Red Top Stripe -->
+                  <rect x="-4" y="-4" width="108" height="24" fill="#ED2939" />
+                  <!-- White Middle Stripe -->
+                  <rect x="-4" y="20" width="108" height="20" fill="#FFFFFF" />
+                  <!-- Green Bottom Stripe -->
+                  <rect x="-4" y="40" width="108" height="24" fill="#278E43" />
+                  <!-- Golden 21-Ray Sun -->
+                  <g class="kurdish-sun-spin" fill="#FEBD11">
+                    <circle cx="50" cy="30" r="7.2" />
+                    <polygon points="50,15 51.3,23 48.7,23" />
+                    <polygon points="50,15 51.3,23 48.7,23" transform="rotate(17.14 50 30)" />
+                    <polygon points="50,15 51.3,23 48.7,23" transform="rotate(34.28 50 30)" />
+                    <polygon points="50,15 51.3,23 48.7,23" transform="rotate(51.42 50 30)" />
+                    <polygon points="50,15 51.3,23 48.7,23" transform="rotate(68.57 50 30)" />
+                    <polygon points="50,15 51.3,23 48.7,23" transform="rotate(85.71 50 30)" />
+                    <polygon points="50,15 51.3,23 48.7,23" transform="rotate(102.85 50 30)" />
+                    <polygon points="50,15 51.3,23 48.7,23" transform="rotate(120 50 30)" />
+                    <polygon points="50,15 51.3,23 48.7,23" transform="rotate(137.14 50 30)" />
+                    <polygon points="50,15 51.3,23 48.7,23" transform="rotate(154.28 50 30)" />
+                    <polygon points="50,15 51.3,23 48.7,23" transform="rotate(171.42 50 30)" />
+                    <polygon points="50,15 51.3,23 48.7,23" transform="rotate(188.57 50 30)" />
+                    <polygon points="50,15 51.3,23 48.7,23" transform="rotate(205.71 50 30)" />
+                    <polygon points="50,15 51.3,23 48.7,23" transform="rotate(222.85 50 30)" />
+                    <polygon points="50,15 51.3,23 48.7,23" transform="rotate(240 50 30)" />
+                    <polygon points="50,15 51.3,23 48.7,23" transform="rotate(257.14 50 30)" />
+                    <polygon points="50,15 51.3,23 48.7,23" transform="rotate(274.28 50 30)" />
+                    <polygon points="50,15 51.3,23 48.7,23" transform="rotate(291.42 50 30)" />
+                    <polygon points="50,15 51.3,23 48.7,23" transform="rotate(308.57 50 30)" />
+                    <polygon points="50,15 51.3,23 48.7,23" transform="rotate(325.71 50 30)" />
+                    <polygon points="50,15 51.3,23 48.7,23" transform="rotate(342.85 50 30)" />
+                  </g>
+                </g>
+              </svg>
+              <!-- Moving Fabric Light & Shadow Creases -->
+              <div class="kurdish-flag-ripple absolute inset-0 pointer-events-none"></div>
+            </div>
+          </div>
+          <div class="leading-none">
+            <div class="text-[10px] sm:text-xs font-extrabold tracking-wider text-white drop-shadow">BJI KURDISTAN</div>
+            <div class="text-[8px] sm:text-[9px] font-bold text-amber-400 tracking-wide mt-0.5">بژی کوردستان</div>
+          </div>
+        </div>
+
+        <!-- Remote Control Number Zap OSD (e.g., typing 1, 2, 5 on TV remote) -->
+        <div id="remote-number-osd" class="hidden absolute top-5 end-5 bg-slate-900/95 border-2 accent-border px-5 py-3 rounded-2xl shadow-2xl z-30 text-center backdrop-blur-md">
+          <div class="text-[10px] uppercase tracking-widest text-slate-400 font-bold" data-i18n="chZapLabel">CH ZAP</div>
+          <div id="remote-number-digits" class="text-3xl font-black text-white tracking-wider mt-0.5">1</div>
+        </div>
+      </div>
+
+      <!-- Bottom Smart TV Control Bar -->
+      <div class="bg-slate-900 border-t border-slate-800 px-3 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2">
+        <!-- Current Channel Quick Info -->
+        <div class="flex items-center gap-3 min-w-0 flex-1">
+          <img
+            id="bar-ch-logo"
+            src="https://placehold.co/48x48/1e293b/94a3b8?text=TV"
+            onerror="this.src='https://placehold.co/48x48/1e293b/94a3b8?text=TV'"
+            alt="Logo"
+            class="w-10 h-10 rounded-xl object-contain bg-slate-800 p-1 border border-slate-700 shrink-0"
+          />
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span id="bar-ch-number" class="text-xs font-extrabold px-2 py-0.5 rounded bg-slate-800 accent-text">#--</span>
+              <h4 id="bar-ch-title" class="text-sm sm:text-base font-bold text-white truncate" data-i18n="noChannelSelected">No Channel Playing</h4>
+            </div>
+            <p id="bar-ch-category" class="text-xs text-slate-400 truncate">GPK BOX SMART IPTV</p>
+          </div>
+        </div>
+
+        <!-- Remote Control Action Buttons -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <button onclick="prevChannel()" class="tv-focusable p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white" title="Previous Channel">
+            <i data-lucide="skip-back" class="w-4 h-4"></i>
+          </button>
+          <button id="play-pause-btn" onclick="togglePlayPause()" class="tv-focusable p-2.5 rounded-xl accent-bg text-white shadow" title="Play / Pause">
+            <i data-lucide="pause" class="w-4 h-4"></i>
+          </button>
+          <button onclick="nextChannel()" class="tv-focusable p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white" title="Next Channel">
+            <i data-lucide="skip-forward" class="w-4 h-4"></i>
+          </button>
+          <button id="mute-btn" onclick="toggleMute()" class="tv-focusable p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white" title="Mute / Unmute">
+            <i data-lucide="volume-2" class="w-4 h-4"></i>
+          </button>
+          <button onclick="toggleTheaterMode()" class="hidden lg:flex tv-focusable p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white" title="Theater Mode">
+            <i data-lucide="maximize-2" class="w-4 h-4"></i>
+          </button>
+          <button onclick="toggleFullscreen()" class="tv-focusable p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white" title="Fullscreen">
+            <i data-lucide="expand" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT / BOTTOM: Channel Browser & Management Panel -->
+    <section id="sidebar-panel" class="w-full lg:w-5/12 xl:w-4/12 flex flex-col bg-slate-900/60 h-[calc(100vh-340px)] lg:h-[calc(100vh-64px)]">
+      <!-- Filter Tabs: All, Favorites, Pinned -->
+      <div class="p-3 bg-slate-900 border-b border-slate-800 flex flex-col gap-2.5">
+        <div class="grid grid-cols-3 gap-2">
+          <button
+            id="tab-all"
+            onclick="setFilterTab('all')"
+            class="tv-focusable py-2 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 accent-bg text-white"
+          >
+            <i data-lucide="list" class="w-4 h-4"></i>
+            <span data-i18n="tabAll">All</span>
+            <span id="count-all" class="text-xs opacity-80">(0)</span>
+          </button>
+          <button
+            id="tab-favorites"
+            onclick="setFilterTab('favorites')"
+            class="tv-focusable py-2 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 bg-slate-800 text-slate-300 hover:bg-slate-700"
+          >
+            <i data-lucide="heart" class="w-4 h-4 text-rose-400"></i>
+            <span data-i18n="tabFavorites">Favorites</span>
+            <span id="count-favorites" class="text-xs opacity-80">(0)</span>
+          </button>
+          <button
+            id="tab-pinned"
+            onclick="setFilterTab('pinned')"
+            class="tv-focusable py-2 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 bg-slate-800 text-slate-300 hover:bg-slate-700"
+          >
+            <i data-lucide="pin" class="w-4 h-4 text-amber-400"></i>
+            <span data-i18n="tabPinned">Pinned</span>
+            <span id="count-pinned" class="text-xs opacity-80">(0)</span>
+          </button>
+        </div>
+
+        <!-- Category Dropdown + Quick Reset Deleted -->
+        <div class="flex items-center gap-2">
+          <select
+            id="category-select"
+            onchange="setCategoryFilter(this.value)"
+            class="tv-focusable flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-white focus:outline-none"
+          >
+            <option value="ALL">All Categories</option>
+          </select>
+          <button
+            id="restore-deleted-btn"
+            onclick="restoreDeletedChannels()"
+            class="hidden tv-focusable px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-amber-400 flex items-center gap-1 shrink-0"
+            title="Restore deleted channels"
+          >
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            <span data-i18n="restore">Restore</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Channel List Container -->
+      <div id="channel-list" class="flex-1 overflow-y-auto p-2.5 space-y-2">
+        <!-- Channels dynamically rendered here -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- SETTINGS & PLAYLIST MANAGER MODAL -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden my-auto">
+      <!-- Modal Header -->
+      <div class="px-5 py-4 bg-slate-800/80 border-b border-slate-700 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl accent-bg flex items-center justify-center">
+            <i data-lucide="sliders" class="w-5 h-5 text-white"></i>
+          </div>
+          <div>
+            <h2 class="text-lg font-bold text-white" data-i18n="settingsTitle">GPK BOX SMART Settings</h2>
+            <p class="text-xs text-slate-400" data-i18n="settingsSubtitle">Manage Playlists, Language & Theme</p>
+          </div>
+        </div>
+        <button onclick="closeSettingsModal()" class="tv-focusable p-2 rounded-xl bg-slate-700/70 hover:bg-slate-700 text-slate-200">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-5 overflow-y-auto space-y-6">
+
+        <!-- 1. Language Selection (English & Kurdish Badini Arabic Script) -->
+        <div>
+          <label class="block text-sm font-bold text-slate-200 mb-2.5 flex items-center gap-2">
+            <i data-lucide="globe" class="w-4 h-4 accent-text"></i>
+            <span data-i18n="selectLanguage">Language / زمان</span>
+          </label>
+          <div class="grid grid-cols-2 gap-3">
+            <button
+              id="lang-btn-en"
+              onclick="setLanguage('en')"
+              class="tv-focusable p-3.5 rounded-xl border-2 text-start flex items-center justify-between transition-all"
+            >
+              <div>
+                <div class="font-bold text-sm text-white">English</div>
+                <div class="text-xs text-slate-400">LTR Interface</div>
+              </div>
+              <span class="text-lg font-extrabold text-slate-300">EN</span>
+            </button>
+            <button
+              id="lang-btn-ku"
+              onclick="setLanguage('ku')"
+              class="tv-focusable p-3.5 rounded-xl border-2 text-start flex items-center justify-between transition-all"
+            >
+              <div>
+                <div class="font-bold text-base text-white">کوردی (بادینی)</div>
+                <div class="text-xs text-slate-400">ڕووکارێ ب کوردی</div>
+              </div>
+              <span class="text-lg font-extrabold text-slate-300">کو</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. Color Theme Selection -->
+        <div>
+          <label class="block text-sm font-bold text-slate-200 mb-2.5 flex items-center gap-2">
+            <i data-lucide="palette" class="w-4 h-4 accent-text"></i>
+            <span data-i18n="selectTheme">Color Theme</span>
+          </label>
+          <div class="grid grid-cols-5 gap-2.5">
+            <button onclick="setTheme('blue')" data-theme-btn="blue" class="tv-focusable p-2.5 rounded-xl bg-slate-800 border-2 border-transparent flex flex-col items-center gap-1.5">
+              <span class="w-7 h-7 rounded-full bg-blue-500 shadow-md"></span>
+              <span class="text-xs font-semibold text-slate-300">Blue</span>
+            </button>
+            <button onclick="setTheme('emerald')" data-theme-btn="emerald" class="tv-focusable p-2.5 rounded-xl bg-slate-800 border-2 border-transparent flex flex-col items-center gap-1.5">
+              <span class="w-7 h-7 rounded-full bg-emerald-500 shadow-md"></span>
+              <span class="text-xs font-semibold text-slate-300">Emerald</span>
+            </button>
+            <button onclick="setTheme('purple')" data-theme-btn="purple" class="tv-focusable p-2.5 rounded-xl bg-slate-800 border-2 border-transparent flex flex-col items-center gap-1.5">
+              <span class="w-7 h-7 rounded-full bg-purple-500 shadow-md"></span>
+              <span class="text-xs font-semibold text-slate-300">Purple</span>
+            </button>
+            <button onclick="setTheme('gold')" data-theme-btn="gold" class="tv-focusable p-2.5 rounded-xl bg-slate-800 border-2 border-transparent flex flex-col items-center gap-1.5">
+              <span class="w-7 h-7 rounded-full bg-amber-500 shadow-md"></span>
+              <span class="text-xs font-semibold text-slate-300">Gold</span>
+            </button>
+            <button onclick="setTheme('crimson')" data-theme-btn="crimson" class="tv-focusable p-2.5 rounded-xl bg-slate-800 border-2 border-transparent flex flex-col items-center gap-1.5">
+              <span class="w-7 h-7 rounded-full bg-red-500 shadow-md"></span>
+              <span class="text-xs font-semibold text-slate-300">Crimson</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 3. Admin Protected Upload (M3U URL, M3U File, or 24/7 Loop Video/Photo) -->
+        <div class="bg-slate-800/60 border border-slate-700/80 rounded-2xl p-4 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+              <i data-lucide="lock" id="admin-lock-icon" class="w-4 h-4 text-amber-400"></i>
+              <span data-i18n="addPlaylistTitle">Admin Upload (M3U / Video / Photo)</span>
+            </h3>
+            <button
+              id="admin-lock-toggle-btn"
+              onclick="lockAdminUpload()"
+              class="hidden px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-bold text-amber-400 flex items-center gap-1"
+            >
+              <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+              <span data-i18n="lockAdmin">Lock</span>
+            </button>
+          </div>
+
+          <!-- Admin Lock Screen (Blocks regular users from uploading) -->
+          <div id="admin-lock-gate" class="bg-slate-900/90 border border-slate-700 rounded-xl p-4 space-y-3 text-center">
+            <div class="w-11 h-11 rounded-full bg-amber-500/15 border border-amber-500/40 flex items-center justify-center mx-auto">
+              <i data-lucide="shield-alert" class="w-5 h-5 text-amber-400"></i>
+            </div>
+            <div>
+              <h4 class="text-sm font-bold text-white" data-i18n="adminOnlyTitle">Admin Access Only</h4>
+              <p class="text-xs text-slate-400 mt-0.5" data-i18n="adminOnlyDesc">Enter Admin PIN to upload M3U links, files, or 24/7 loop channels (Default PIN: 1234)</p>
+            </div>
+            <div class="flex items-center justify-center gap-2 max-w-xs mx-auto">
+              <input
+                id="admin-pin-input"
+                type="password"
+                inputmode="numeric"
+                maxlength="8"
+                placeholder="••••"
+                onkeydown="if(event.key==='Enter') unlockAdminUpload()"
+                class="tv-focusable w-32 text-center tracking-widest font-extrabold bg-slate-800 border border-slate-600 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-500"
+              />
+              <button
+                onclick="unlockAdminUpload()"
+                class="tv-focusable px-4 py-2 rounded-xl accent-bg text-white font-bold text-sm flex items-center gap-1.5"
+              >
+                <i data-lucide="unlock" class="w-4 h-4"></i>
+                <span data-i18n="unlockBtn">Unlock</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Protected Upload Area (Hidden until Admin PIN is unlocked) -->
+        <div id="admin-upload-area" class="hidden space-y-4">
+          <!-- Live Top-of-List Broadcast Status Banner -->
+          <div class="bg-emerald-950/50 border border-emerald-500/40 rounded-xl p-3 flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-emerald-600/30 border border-emerald-400/40 flex items-center justify-center shrink-0">
+              <i data-lucide="radio" class="w-4 h-4 text-emerald-400 animate-pulse"></i>
+            </div>
+            <div>
+              <h4 class="text-xs font-bold text-emerald-300" data-i18n="liveTopBroadcastTitle">Live for All Users</h4>
+              <p class="text-[11px] text-slate-300 mt-0.5" data-i18n="liveTopBroadcastDesc">Every channel, video, or M3U playlist you add is automatically synced and displayed for all users immediately.</p>
+            </div>
+          </div>
+
+          <!-- Change Admin PIN Bar -->
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/80 border border-slate-700/70 rounded-xl px-3 py-2">
+              <span class="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+                <i data-lucide="key-round" class="w-3.5 h-3.5 accent-text"></i>
+                <span data-i18n="changePinLabel">Change Admin PIN:</span>
+              </span>
+              <div class="flex items-center gap-1.5">
+                <input
+                  id="new-admin-pin-input"
+                  type="password"
+                  inputmode="numeric"
+                  maxlength="8"
+                  placeholder="New PIN"
+                  class="w-24 bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-white"
+                />
+                <button
+                  onclick="updateAdminPin()"
+                  class="px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-bold text-white"
+                  data-i18n="savePinBtn"
+                >
+                  Save PIN
+                </button>
+              </div>
+            </div>
+
+            <!-- Add via URL -->
+            <div class="space-y-2.5">
+              <input
+                id="new-playlist-name"
+                type="text"
+                data-i18n-placeholder="playlistNamePlaceholder"
+                placeholder="Playlist Name (e.g., Kurdish TV, Sports)"
+                class="tv-focusable w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-400"
+              />
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input
+                  id="new-playlist-url"
+                  type="url"
+                  dir="ltr"
+                  placeholder="https://example.com/playlist.m3u8"
+                  class="tv-focusable flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-400"
+                />
+                <button
+                  onclick="handleAddUrlPlaylist()"
+                  class="tv-focusable px-5 py-2.5 rounded-xl accent-bg text-white font-bold text-sm flex items-center justify-center gap-2 shrink-0"
+                >
+                  <i data-lucide="link" class="w-4 h-4"></i>
+                  <span data-i18n="saveAndOpen">Save & Open</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="relative flex py-1 items-center">
+              <div class="flex-grow border-t border-slate-700"></div>
+              <span class="flex-shrink mx-3 text-xs text-slate-400 uppercase" data-i18n="orUploadFile">OR UPLOAD M3U FILE</span>
+              <div class="flex-grow border-t border-slate-700"></div>
+            </div>
+
+            <!-- Upload M3U File -->
+            <label class="tv-focusable flex flex-col items-center justify-center border-2 border-dashed border-slate-600 hover:border-slate-400 rounded-xl p-4 cursor-pointer bg-slate-900/50 transition-colors">
+              <i data-lucide="file-up" class="w-7 h-7 accent-text mb-1.5"></i>
+              <span class="text-sm font-semibold text-white" data-i18n="chooseM3uFile">Choose .m3u or .m3u8 file from Phone / TV</span>
+              <span class="text-xs text-slate-400 mt-0.5" data-i18n="fileSavedLocally">Automatically saved to your device storage</span>
+              <input id="m3u-file-input" type="file" accept=".m3u,.m3u8,text/plain" class="hidden" onchange="handleFileUpload(event)" />
+            </label>
+
+            <div class="relative flex py-1 items-center">
+              <div class="flex-grow border-t border-slate-700"></div>
+              <span class="flex-shrink mx-3 text-xs text-slate-400 uppercase" data-i18n="orUploadPhoto">OR ADD PHOTO / 24/7 LOOP VIDEO CHANNEL</span>
+              <div class="flex-grow border-t border-slate-700"></div>
+            </div>
+
+            <!-- Add Photo or Looping Video as M3U8 TV Channel -->
+            <div class="space-y-2.5">
+              <input
+                id="new-photo-ch-name"
+                type="text"
+                data-i18n-placeholder="photoChannelPlaceholder"
+                placeholder="Channel Name (e.g., GPK LIVE TV)"
+                class="tv-focusable w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-400"
+              />
+              <label class="tv-focusable flex flex-col items-center justify-center border-2 border-dashed border-slate-600 hover:border-slate-400 rounded-xl p-4 cursor-pointer bg-slate-900/50 transition-colors">
+                <i data-lucide="film" class="w-7 h-7 accent-text mb-1.5"></i>
+                <span class="text-sm font-semibold text-white text-center" data-i18n="choosePhotoChannel">Upload Video (.mp4, .mov) or Photo as 24/7 Live Channel</span>
+                <span class="text-xs text-slate-400 mt-0.5 text-center" data-i18n="photoChannelHint">Video loops 24/7 automatically without stopping</span>
+                <input id="photo-channel-input" type="file" accept="video/*,image/*" class="hidden" onchange="handleMediaChannelUpload(event)" />
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. Saved Playlists List -->
+        <div>
+          <h3 class="text-sm font-bold text-slate-200 mb-2.5 flex items-center gap-2">
+            <i data-lucide="bookmark" class="w-4 h-4 accent-text"></i>
+            <span data-i18n="savedPlaylists">Saved Playlists</span>
+          </h3>
+          <div id="saved-playlists-list" class="space-y-2">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Application Logic -->
+  <script>
+    // =========================================================================
+    // 1. INTERNATIONALIZATION (ENGLISH & KURDISH BADINI IN ARABIC SCRIPT)
+    // =========================================================================
+    const TRANSLATIONS = {
+      en: {
+        searchPlaceholder: "Search channels or categories...",
+        settings: "Settings",
+        connectingStream: "Connecting to live stream...",
+        welcomeTitle: "GPK BOX SMART TV",
+        welcomeSubtitle: "Select any channel from the list to start watching live TV, or open Settings to add your M3U URL or file.",
+        playFirst: "Watch Channel #1",
+        managePlaylists: "Playlists & Settings",
+        live: "LIVE",
+        noChannelSelected: "No Channel Playing",
+        tabAll: "All",
+        tabFavorites: "Favorites",
+        tabPinned: "Pinned",
+        restore: "Restore",
+        allCategories: "All Categories",
+        settingsTitle: "GPK BOX SMART Settings",
+        settingsSubtitle: "Manage Playlists, Language & Theme",
+        selectLanguage: "Language / زمان",
+        selectTheme: "Color Theme",
+        addPlaylistTitle: "Admin Upload (M3U / Video / Photo)",
+        adminOnlyTitle: "Admin Access Only",
+        adminOnlyDesc: "Enter Admin PIN to upload M3U links, files, or 24/7 loop channels (Default PIN: 1234)",
+        unlockBtn: "Unlock",
+        lockAdmin: "Lock",
+        changePinLabel: "Change Admin PIN:",
+        savePinBtn: "Save PIN",
+        toastWrongPin: "Wrong Admin PIN!",
+        toastUnlocked: "Admin upload unlocked!",
+        toastPinUpdated: "Admin PIN updated!",
+        liveTopBroadcastTitle: "Live at Top of All Channels",
+        liveTopBroadcastDesc: "Every channel, video, or M3U playlist you add here appears directly at #1 on top of all channels for every user.",
+        playlistNamePlaceholder: "Playlist Name (e.g., Kurdish TV, Sports)",
+        saveAndOpen: "Save & Open",
+        orUploadFile: "OR UPLOAD M3U FILE",
+        chooseM3uFile: "Choose .m3u or .m3u8 file from Phone / TV",
+        fileSavedLocally: "Automatically saved to your device storage",
+        orUploadPhoto: "OR ADD PHOTO / 24/7 LOOP VIDEO CHANNEL",
+        photoChannelPlaceholder: "Channel Name (e.g., GPK LIVE TV)",
+        choosePhotoChannel: "Upload Video (.mp4, .mov) or Photo as 24/7 Live Channel",
+        photoChannelHint: "Video loops 24/7 automatically without stopping",
+        savedPlaylists: "Saved Playlists",
+        moveTop: "Move to #1",
+        pinChannel: "Pin Channel",
+        unpinChannel: "Unpin",
+        favChannel: "Favorite",
+        delChannel: "Delete",
+        noChannelsFound: "No channels match your filter.",
+        loadPlaylistBtn: "Open",
+        deletePlaylistBtn: "Remove",
+        toastMovedTop: "Moved to Channel #1!",
+        toastPinned: "Channel pinned to top!",
+        toastUnpinned: "Channel unpinned.",
+        toastFavAdded: "Added to Favorites!",
+        toastFavRemoved: "Removed from Favorites.",
+        toastDeleted: "Channel removed.",
+        toastRestored: "All deleted channels restored!",
+        toastPlaylistSaved: "Playlist saved & loaded!",
+        toastMediaAdded: "24/7 Channel added to #1!",
+        chZapLabel: "CH ZAP",
+        remoteHint: "TV Remote: ↑↓ Navigate • OK Select • 0-9 Channel • CH+/- Switch • Back Close"
+      },
+      ku: {
+        searchPlaceholder: "ل کەنالان یان بەشان بگەڕیە...",
+        settings: "ڕێکخستن",
+        connectingStream: "گرێدان ب پەخشێ ڕاستەوخۆ...",
+        welcomeTitle: "GPK BOX SMART TV",
+        welcomeSubtitle: "هەر کەنالەکێ ژ لیستێ هەلبژێرە بۆ تەماشەکرنا پەخشێ ڕاستەوخۆ، یان ڕێکخستنان ڤەکە بۆ زێدەکرنا لینک یان فایلێ M3U.",
+        playFirst: "تەماشەکرنا کەنالێ #1",
+        managePlaylists: "لیستە و ڕێکخستن",
+        live: "ڕاستەوخۆ",
+        noChannelSelected: "چ کەنال نەهاتینە هەلبژارتن",
+        tabAll: "هەمی",
+        tabFavorites: "دلخواز",
+        tabPinned: "جێگیرکری",
+        restore: "ڤەگەڕاندن",
+        allCategories: "هەمی بەش",
+        settingsTitle: "ڕێکخستنێن GPK BOX SMART",
+        settingsSubtitle: "ڕێڤەبرنا لیستەیان، زمان و ڕەنگان",
+        selectLanguage: "زمان / Language",
+        selectTheme: "ڕەنگێ ڕووکاری",
+        addPlaylistTitle: "بارکرنا ئەدمینی (M3U / ڤیدیۆ / وێنە)",
+        adminOnlyTitle: "بتنێ بۆ ئەدمینی",
+        adminOnlyDesc: "پین کۆدێ ئەدمینی بنڤیسە بۆ بارکرنا لینک یان فایلان (پین کۆدێ بنەڕەتی: 1234)",
+        unlockBtn: "ڤەکرن",
+        lockAdmin: "قفلکرن",
+        changePinLabel: "گوهۆڕینا پین کۆدێ ئەدمینی:",
+        savePinBtn: "پاراستنا پین کۆدی",
+        toastWrongPin: "پین کۆدێ ئەدمینی خەلەتە!",
+        toastUnlocked: "بەشێ بارکرنێ بۆ ئەدمینی هاتە ڤەکرن!",
+        toastPinUpdated: "پین کۆدێ ئەدمینی هاتە گوهۆڕین!",
+        liveTopBroadcastTitle: "ڕاستەوخۆ ل سەرێ هەمی کەنالان",
+        liveTopBroadcastDesc: "هەر کەنالەک، ڤیدیۆیەک، یان لیستەکا M3U یا تو ل ڤێرە زێدە بکەی ڕاستەوخۆ ل ژمارە ١ ل سەرێ هەمی کەنالان بۆ هەمی بکارهێنەران دێ دیار بیت.",
+        playlistNamePlaceholder: "ناڤێ لیستێ (بۆ نموونە: کەنالێن کوردی)",
+        saveAndOpen: "پاراستن و ڤەکرن",
+        orUploadFile: "یان بارکرنا فایلێ M3U",
+        chooseM3uFile: "فایلێ .m3u یان .m3u8 ژ مۆبایل یان تیڤی هەلبژێرە",
+        fileSavedLocally: "ب شێوەیەکێ ئۆتۆماتیکی د ناڤ ئامیرێ تە دا دهێتە پاراستن",
+        orUploadPhoto: "یان زێدەکرنا وێنە یان ڤیدیۆیا ٢٤ دەمژمێری وەک کەنال",
+        photoChannelPlaceholder: "ناڤێ کەنالی (بۆ نموونە: GPK LIVE TV)",
+        choosePhotoChannel: "ڤیدیۆ (.mp4, .mov) یان وێنە باربکە وەک کەنالێ ٢٤ دەمژمێری",
+        photoChannelHint: "ڤیدیۆ ب شێوەیەکێ بەردەوام ٢٤ دەمژمێران بێ ڕاوەستان دێ کار کەت",
+        savedPlaylists: "لیستێن پاراستی",
+        moveTop: "ببە ژمارە #1",
+        pinChannel: "جێگیرکرن ل سەری",
+        unpinChannel: "لابرنا جێگیرکرنێ",
+        favChannel: "دلخواز",
+        delChannel: "ژێبرن",
+        noChannelsFound: "چ کەنال ب ڤێ گەڕیانێ نەهاتنە دیتن.",
+        loadPlaylistBtn: "ڤەکرن",
+        deletePlaylistBtn: "ژێبرن",
+        toastMovedTop: "هاتە ڤەگوهاستن بۆ کەنالێ #1!",
+        toastPinned: "کەنال ل سەری هاتە جێگیرکرن!",
+        toastUnpinned: "جێگیرکرنا کەنالی هاتە لابرن.",
+        toastFavAdded: "بۆ لیستا دلخوازان هاتە زێدەکرن!",
+        toastFavRemoved: "ژ لیستا دلخوازان هاتە لابرن.",
+        toastDeleted: "کەنال هاتە ژێبرن.",
+        toastRestored: "هەمی کەنالێن ژێبری هاتنە ڤەگەڕاندن!",
+        toastPlaylistSaved: "لیستە هاتە پاراستن و ڤەکرن!",
+        toastMediaAdded: "کەنالێ ٢٤ دەمژمێری ل ژمارە #1 هاتە زێدەکرن!",
+        chZapLabel: "ژمارا کەنالی",
+        remoteHint: "کۆنترۆلێ تیڤی: ↑↓ لڤین • OK هەلبژارتن • 0-9 ژمارا کەنالی • CH+/- گوهۆڕین"
+      }
+    };
+
+    // =========================================================================
+    // 2. APPLICATION STATE & STORAGE HELPERS
+    // =========================================================================
+    const DEFAULT_PLAYLIST_URL = "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8";
+    const STORAGE_KEYS = {
+      LANG: "gpk_smart_lang",
+      THEME: "gpk_smart_theme",
+      PLAYLISTS: "gpk_smart_playlists_shared",
+      ACTIVE_PLAYLIST: "gpk_smart_active_playlist_shared",
+      CUSTOM_CHANNELS: "gpk_smart_custom_channels_shared",
+      TOP_ORDER: "gpk_smart_top_order_shared",
+      PINNED: "gpk_smart_pinned_shared",
+      FAVORITES: "gpk_smart_favorites",
+      DELETED: "gpk_smart_deleted",
+      ADMIN_PIN: "gpk_smart_admin_pin"
+    };
+
+    function safeGetJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function safeSetJSON(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch (e) {
+        // Ignore quota errors on large files
+      }
+    }
+
+    const state = {
+      lang: localStorage.getItem(STORAGE_KEYS.LANG) || "en",
+      theme: localStorage.getItem(STORAGE_KEYS.THEME) || "blue",
+      playlists: [],
+      activePlaylistId: localStorage.getItem(STORAGE_KEYS.ACTIVE_PLAYLIST) || "default-freetv",
+      baseChannels: [],
+      customChannels: safeGetJSON(STORAGE_KEYS.CUSTOM_CHANNELS, []).filter(
+        (c) => c && c.name && c.name.trim().toUpperCase() !== "TEST TV"
+      ),
+      topOrderIds: safeGetJSON(STORAGE_KEYS.TOP_ORDER, []),
+      pinnedIds: safeGetJSON(STORAGE_KEYS.PINNED, []),
+      favoriteIds: safeGetJSON(STORAGE_KEYS.FAVORITES, []),
+      deletedIds: safeGetJSON(STORAGE_KEYS.DELETED, []),
+      filterTab: "all",
+      categoryFilter: "ALL",
+      searchQuery: "",
+      currentChannelId: null,
+      adminPin: localStorage.getItem(STORAGE_KEYS.ADMIN_PIN) || "1234",
+      isAdminUnlocked: false,
+      hlsInstance: null
+    };
+
+    // Persist cleaned customChannels if TEST TV was previously saved
+    safeSetJSON(STORAGE_KEYS.CUSTOM_CHANNELS, state.customChannels);
+
+    // =========================================================================
+    // 3. TOAST NOTIFICATIONS & TRANSLATION / THEME ENGINE
+    // =========================================================================
+    function showToast(msgKeyOrText, isRawText = false) {
+      const container = document.getElementById("toast-container");
+      if (!container) return;
+      const text = isRawText ? msgKeyOrText : (TRANSLATIONS[state.lang][msgKeyOrText] || msgKeyOrText);
+      const toast = document.createElement("div");
+      toast.className = "bg-slate-900/95 border accent-border text-white px-4 py-3 rounded-xl shadow-2xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 backdrop-blur-md transition-all duration-300";
+      toast.innerHTML = `<span class="w-2 h-2 rounded-full accent-bg"></span><span>${escapeHtml(text)}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        toast.style.transform = "translateY(-8px)";
+        setTimeout(() => toast.remove(), 300);
+      }, 2400);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function applyLanguage() {
+      const dict = TRANSLATIONS[state.lang] || TRANSLATIONS.en;
+      document.documentElement.lang = state.lang;
+      document.documentElement.dir = state.lang === "ku" ? "rtl" : "ltr";
+
+      const badge = document.getElementById("lang-badge-text");
+      if (badge) badge.textContent = state.lang === "ku" ? "English" : "کوردی";
+
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        const key = el.getAttribute("data-i18n");
+        if (dict[key]) el.textContent = dict[key];
+      });
+
+      document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+        const key = el.getAttribute("data-i18n-placeholder");
+        if (dict[key]) el.setAttribute("placeholder", dict[key]);
+      });
+
+      const enBtn = document.getElementById("lang-btn-en");
+      const kuBtn = document.getElementById("lang-btn-ku");
+      if (enBtn && kuBtn) {
+        enBtn.className = `tv-focusable p-3.5 rounded-xl border-2 text-start flex items-center justify-between transition-all ${
+          state.lang === "en" ? "bg-slate-800 accent-border" : "bg-slate-900/60 border-slate-700"
+        }`;
+        kuBtn.className = `tv-focusable p-3.5 rounded-xl border-2 text-start flex items-center justify-between transition-all ${
+          state.lang === "ku" ? "bg-slate-800 accent-border" : "bg-slate-900/60 border-slate-700"
+        }`;
+      }
+
+      updateCategoryDropdown();
+      renderChannels();
+      renderSavedPlaylists();
+    }
+
+    function setLanguage(lang) {
+      state.lang = lang;
+      localStorage.setItem(STORAGE_KEYS.LANG, lang);
+      applyLanguage();
+    }
+
+    function toggleLanguage() {
+      setLanguage(state.lang === "en" ? "ku" : "en");
+    }
+
+    function setTheme(themeName) {
+      state.theme = themeName;
+      document.body.setAttribute("data-theme", themeName);
+      localStorage.setItem(STORAGE_KEYS.THEME, themeName);
+      document.querySelectorAll("[data-theme-btn]").forEach((btn) => {
+        const isMatch = btn.getAttribute("data-theme-btn") === themeName;
+        btn.classList.toggle("accent-border", isMatch);
+        btn.classList.toggle("border-transparent", !isMatch);
+      });
+    }
+
+    // =========================================================================
+    // 4. M3U / M3U8 PARSING & PLAYLIST MANAGEMENT
+    // =========================================================================
+    function initPlaylists() {
+      const saved = safeGetJSON(STORAGE_KEYS.PLAYLISTS, null);
+      if (Array.isArray(saved) && saved.length > 0) {
+        state.playlists = saved;
+      } else {
+        state.playlists = [
+          {
+            id: "default-freetv",
+            name: "Free-TV Global Playlist",
+            type: "url",
+            url: DEFAULT_PLAYLIST_URL
+          }
+        ];
+        safeSetJSON(STORAGE_KEYS.PLAYLISTS, state.playlists);
+      }
+    }
+
+    function parseM3U(content, sourcePrefix = "pl") {
+      const lines = content.split(/\r?\n/);
+      const channels = [];
+      let pendingMeta = null;
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (!line) continue;
+
+        if (line.startsWith("#EXTINF:")) {
+          const logoMatch = line.match(/tvg-logo="([^"]*)"/i);
+          const groupMatch = line.match(/group-title="([^"]*)"/i);
+          const commaIdx = line.lastIndexOf(",");
+          const rawName = commaIdx !== -1 ? line.slice(commaIdx + 1).trim() : `Channel ${channels.length + 1}`;
+          pendingMeta = {
+            name: rawName || `Channel ${channels.length + 1}`,
+            logo: logoMatch ? logoMatch[1].trim() : "",
+            group: groupMatch && groupMatch[1].trim() ? groupMatch[1].trim() : "General"
+          };
+        } else if (!line.startsWith("#")) {
+          const url = line;
+          const meta = pendingMeta || {
+            name: `Channel ${channels.length + 1}`,
+            logo: "",
+            group: "General"
+          };
+
+          // Skip any channel named TEST TV
+          if (meta.name.trim().toUpperCase() !== "TEST TV") {
+            const stableId = `${sourcePrefix}_${btoa(unescape(encodeURIComponent(meta.name + "|" + url))).slice(0, 28)}`;
+            channels.push({
+              id: stableId,
+              name: meta.name,
+              logo: meta.logo,
+              group: meta.group,
+              url: url,
+              mediaType: "stream"
+            });
+          }
+          pendingMeta = null;
+        }
+      }
+      return channels;
+    }
+
+    async function loadPlaylist(playlistId) {
+      const playlist = state.playlists.find((p) => p.id === playlistId) || state.playlists[0];
+      if (!playlist) return;
+
+      state.activePlaylistId = playlist.id;
+      localStorage.setItem(STORAGE_KEYS.ACTIVE_PLAYLIST, playlist.id);
+
+      const labelEl = document.getElementById("active-playlist-label");
+      if (labelEl) labelEl.textContent = playlist.name;
+
+      try {
+        let rawM3u = "";
+        if (playlist.type === "file" && playlist.content) {
+          rawM3u = playlist.content;
+        } else if (playlist.url) {
+          const resp = await fetch(playlist.url);
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          rawM3u = await resp.text();
+        }
+        state.baseChannels = parseM3U(rawM3u, playlist.id);
+      } catch (err) {
+        state.baseChannels = [];
+        showToast("Could not fetch M3U URL. Check link or upload M3U file.", true);
+      }
+
+      updateCategoryDropdown();
+      renderChannels();
+      renderSavedPlaylists();
+    }
+
+    function renderSavedPlaylists() {
+      const container = document.getElementById("saved-playlists-list");
+      if (!container) return;
+      const dict = TRANSLATIONS[state.lang] || TRANSLATIONS.en;
+
+      container.innerHTML = state.playlists
+        .map((pl) => {
+          const isActive = pl.id === state.activePlaylistId;
+          const canDelete = state.playlists.length > 1 && state.isAdminUnlocked;
+          return `
+            <div class="p-3 rounded-xl border flex items-center justify-between gap-2 ${
+              isActive ? "bg-slate-800 accent-border" : "bg-slate-800/50 border-slate-700"
+            }">
+              <div class="min-w-0 flex-1">
+                <div class="text-sm font-bold text-white truncate flex items-center gap-2">
+                  <span>${escapeHtml(pl.name)}</span>
+                  ${isActive ? `<span class="text-[10px] px-2 py-0.5 rounded accent-bg text-white uppercase">Active</span>` : ""}
+                </div>
+                <div class="text-xs text-slate-400 truncate mt-0.5" dir="ltr">${escapeHtml(pl.type === "file" ? "Local M3U File" : pl.url)}</div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button onclick="selectSavedPlaylist('${pl.id}')" class="tv-focusable px-3 py-1.5 rounded-lg accent-bg text-white text-xs font-bold">
+                  ${dict.loadPlaylistBtn}
+                </button>
+                ${
+                  canDelete
+                    ? `<button onclick="removeSavedPlaylist('${pl.id}')" class="tv-focusable px-2.5 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white text-xs font-bold">
+                        ${dict.deletePlaylistBtn}
+                      </button>`
+                    : ""
+                }
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    async function selectSavedPlaylist(playlistId) {
+      await loadPlaylist(playlistId);
+      closeSettingsModal();
+      playFirstChannel();
+    }
+
+    async function removeSavedPlaylist(playlistId) {
+      if (!state.isAdminUnlocked) return;
+      state.playlists = state.playlists.filter((p) => p.id !== playlistId);
+      safeSetJSON(STORAGE_KEYS.PLAYLISTS, state.playlists);
+      if (state.activePlaylistId === playlistId && state.playlists[0]) {
+        await loadPlaylist(state.playlists[0].id);
+      } else {
+        renderSavedPlaylists();
+      }
+    }
+
+    // =========================================================================
+    // 5. ADMIN PIN PROTECTION & UPLOAD HANDLERS (URL, FILE, 24/7 VIDEO/PHOTO)
+    // =========================================================================
+    function syncAdminLockUI() {
+      const gate = document.getElementById("admin-lock-gate");
+      const area = document.getElementById("admin-upload-area");
+      const toggleBtn = document.getElementById("admin-lock-toggle-btn");
+      const lockIcon = document.getElementById("admin-lock-icon");
+
+      if (gate) gate.classList.toggle("hidden", state.isAdminUnlocked);
+      if (area) area.classList.toggle("hidden", !state.isAdminUnlocked);
+      if (toggleBtn) toggleBtn.classList.toggle("hidden", !state.isAdminUnlocked);
+      if (lockIcon) {
+        lockIcon.setAttribute("data-lucide", state.isAdminUnlocked ? "unlock" : "lock");
+        if (window.lucide) lucide.createIcons();
+      }
+      renderSavedPlaylists();
+    }
+
+    function unlockAdminUpload() {
+      const input = document.getElementById("admin-pin-input");
+      const entered = input ? input.value.trim() : "";
+      if (entered === state.adminPin) {
+        state.isAdminUnlocked = true;
+        if (input) input.value = "";
+        syncAdminLockUI();
+        showToast("toastUnlocked");
+      } else {
+        showToast("toastWrongPin");
+      }
+    }
+
+    function lockAdminUpload() {
+      state.isAdminUnlocked = false;
+      syncAdminLockUI();
+    }
+
+    function updateAdminPin() {
+      if (!state.isAdminUnlocked) return;
+      const input = document.getElementById("new-admin-pin-input");
+      const val = input ? input.value.trim() : "";
+      if (val.length >= 4) {
+        state.adminPin = val;
+        localStorage.setItem(STORAGE_KEYS.ADMIN_PIN, val);
+        input.value = "";
+        showToast("toastPinUpdated");
+      }
+    }
+
+    async function handleAddUrlPlaylist() {
+      if (!state.isAdminUnlocked) return;
+      const nameInput = document.getElementById("new-playlist-name");
+      const urlInput = document.getElementById("new-playlist-url");
+      const url = urlInput ? urlInput.value.trim() : "";
+      if (!url) return;
+
+      const name = (nameInput && nameInput.value.trim()) || `Playlist ${state.playlists.length + 1}`;
+      const newPl = {
+        id: `pl_${Date.now()}`,
+        name,
+        type: "url",
+        url
+      };
+      state.playlists.unshift(newPl);
+      safeSetJSON(STORAGE_KEYS.PLAYLISTS, state.playlists);
+      if (nameInput) nameInput.value = "";
+      if (urlInput) urlInput.value = "";
+
+      await loadPlaylist(newPl.id);
+      showToast("toastPlaylistSaved");
+      closeSettingsModal();
+      playFirstChannel();
+    }
+
+    function handleFileUpload(event) {
+      if (!state.isAdminUnlocked) return;
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        const content = e.target.result;
+        const nameInput = document.getElementById("new-playlist-name");
+        const name = (nameInput && nameInput.value.trim()) || file.name.replace(/\.(m3u8?|txt)$/i, "");
+        const newPl = {
+          id: `file_${Date.now()}`,
+          name,
+          type: "file",
+          content
+        };
+        state.playlists.unshift(newPl);
+        safeSetJSON(STORAGE_KEYS.PLAYLISTS, state.playlists);
+        if (nameInput) nameInput.value = "";
+        event.target.value = "";
+
+        await loadPlaylist(newPl.id);
+        showToast("toastPlaylistSaved");
+        closeSettingsModal();
+        playFirstChannel();
+      };
+      reader.readAsText(file);
+    }
+
+    function handleMediaChannelUpload(event) {
+      if (!state.isAdminUnlocked) return;
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const base64Data = e.target.result;
+        const nameInput = document.getElementById("new-photo-ch-name");
+        const rawName = (nameInput && nameInput.value.trim()) || file.name.replace(/\.[^/.]+$/, "") || "GPK LIVE TV";
+        const isVideo = file.type.startsWith("video/");
+
+        const newCh = {
+          id: `custom_${Date.now()}`,
+          name: rawName,
+          logo: "",
+          group: "24/7 Live",
+          url: base64Data,
+          mediaType: isVideo ? "video-loop" : "photo",
+          isSessionOnly: false
+        };
+
+        state.customChannels.unshift(newCh);
+        safeSetJSON(STORAGE_KEYS.CUSTOM_CHANNELS, state.customChannels);
+
+        // Put directly at #1 on top of all channels for everyone
+        state.topOrderIds = [newCh.id, ...state.topOrderIds.filter((id) => id !== newCh.id)];
+        safeSetJSON(STORAGE_KEYS.TOP_ORDER, state.topOrderIds);
+
+        if (nameInput) nameInput.value = "";
+        event.target.value = "";
+
+        updateCategoryDropdown();
+        renderChannels();
+        showToast("toastMediaAdded");
+        closeSettingsModal();
+        playChannel(newCh.id);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // =========================================================================
+    // 6. CHANNEL ORDERING (#1 MOVE, PIN, FAVORITE, DELETE, RESTORE)
+    // =========================================================================
+    function getAllOrderedChannels() {
+      const combined = [...state.customChannels, ...state.baseChannels];
+      const deletedSet = new Set(state.deletedIds);
+      const activeList = combined.filter(
+        (ch) => !deletedSet.has(ch.id) && ch.name.trim().toUpperCase() !== "TEST TV"
+      );
+
+      const topMap = new Map(state.topOrderIds.map((id, idx) => [id, idx]));
+      const pinnedSet = new Set(state.pinnedIds);
+
+      return activeList.sort((a, b) => {
+        const aTop = topMap.has(a.id) ? topMap.get(a.id) : Infinity;
+        const bTop = topMap.has(b.id) ? topMap.get(b.id) : Infinity;
+        if (aTop !== bTop) return aTop - bTop;
+
+        const aPin = pinnedSet.has(a.id) ? 0 : 1;
+        const bPin = pinnedSet.has(b.id) ? 0 : 1;
+        if (aPin !== bPin) return aPin - bPin;
+
+        return 0;
+      });
+    }
+
+    function moveChannelToFirst(id, e) {
+      if (e) e.stopPropagation();
+      state.topOrderIds = [id, ...state.topOrderIds.filter((x) => x !== id)];
+      safeSetJSON(STORAGE_KEYS.TOP_ORDER, state.topOrderIds);
+      renderChannels();
+      showToast("toastMovedTop");
+    }
+
+    function togglePinChannel(id, e) {
+      if (e) e.stopPropagation();
+      if (state.pinnedIds.includes(id)) {
+        state.pinnedIds = state.pinnedIds.filter((x) => x !== id);
+        showToast("toastUnpinned");
+      } else {
+        state.pinnedIds.unshift(id);
+        showToast("toastPinned");
+      }
+      safeSetJSON(STORAGE_KEYS.PINNED, state.pinnedIds);
+      renderChannels();
+    }
+
+    function toggleFavoriteChannel(id, e) {
+      if (e) e.stopPropagation();
+      if (state.favoriteIds.includes(id)) {
+        state.favoriteIds = state.favoriteIds.filter((x) => x !== id);
+        showToast("toastFavRemoved");
+      } else {
+        state.favoriteIds.unshift(id);
+        showToast("toastFavAdded");
+      }
+      safeSetJSON(STORAGE_KEYS.FAVORITES, state.favoriteIds);
+      renderChannels();
+    }
+
+    function deleteChannel(id, e) {
+      if (e) e.stopPropagation();
+      state.deletedIds.push(id);
+      safeSetJSON(STORAGE_KEYS.DELETED, state.deletedIds);
+      state.customChannels = state.customChannels.filter((c) => c.id !== id);
+      safeSetJSON(
+        STORAGE_KEYS.CUSTOM_CHANNELS,
+        state.customChannels.filter((c) => !c.isSessionOnly)
+      );
+      renderChannels();
+      showToast("toastDeleted");
+
+      if (state.currentChannelId === id) {
+        playFirstChannel();
+      }
+    }
+
+    function restoreDeletedChannels() {
+      state.deletedIds = [];
+      safeSetJSON(STORAGE_KEYS.DELETED, []);
+      renderChannels();
+      showToast("toastRestored");
+    }
+
+    // =========================================================================
+    // 7. FILTERING & CHANNEL LIST RENDERING
+    // =========================================================================
+    function setFilterTab(tab) {
+      state.filterTab = tab;
+      ["all", "favorites", "pinned"].forEach((t) => {
+        const btn = document.getElementById(`tab-${t}`);
+        if (!btn) return;
+        const active = t === tab;
+        btn.className = `tv-focusable py-2 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 ${
+          active ? "accent-bg text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+        }`;
+      });
+      renderChannels();
+    }
+
+    function setCategoryFilter(cat) {
+      state.categoryFilter = cat;
+      renderChannels();
+    }
+
+    function updateCategoryDropdown() {
+      const select = document.getElementById("category-select");
+      if (!select) return;
+      const dict = TRANSLATIONS[state.lang] || TRANSLATIONS.en;
+      const all = getAllOrderedChannels();
+      const categories = Array.from(new Set(all.map((c) => c.group || "General"))).sort();
+
+      const prevVal = state.categoryFilter;
+      select.innerHTML = `<option value="ALL">${escapeHtml(dict.allCategories)} (${all.length})</option>`;
+      categories.forEach((cat) => {
+        const opt = document.createElement("option");
+        opt.value = cat;
+        opt.textContent = cat;
+        select.appendChild(opt);
+      });
+      if (categories.includes(prevVal) || prevVal === "ALL") {
+        select.value = prevVal;
+      } else {
+        state.categoryFilter = "ALL";
+        select.value = "ALL";
+      }
+    }
+
+    function renderChannels() {
+      const listEl = document.getElementById("channel-list");
+      if (!listEl) return;
+      const dict = TRANSLATIONS[state.lang] || TRANSLATIONS.en;
+
+      const allOrdered = getAllOrderedChannels();
+      const favSet = new Set(state.favoriteIds);
+      const pinSet = new Set(state.pinnedIds);
+
+      const countAll = document.getElementById("count-all");
+      const countFav = document.getElementById("count-favorites");
+      const countPin = document.getElementById("count-pinned");
+      if (countAll) countAll.textContent = `(${allOrdered.length})`;
+      if (countFav) countFav.textContent = `(${allOrdered.filter((c) => favSet.has(c.id)).length})`;
+      if (countPin) countPin.textContent = `(${allOrdered.filter((c) => pinSet.has(c.id)).length})`;
+
+      const restoreBtn = document.getElementById("restore-deleted-btn");
+      if (restoreBtn) {
+        restoreBtn.classList.toggle("hidden", state.deletedIds.length === 0);
+      }
+
+      const q = state.searchQuery.trim().toLowerCase();
+      const filtered = allOrdered
+        .map((ch, idx) => ({ ...ch, chNumber: idx + 1 }))
+        .filter((ch) => {
+          if (state.filterTab === "favorites" && !favSet.has(ch.id)) return false;
+          if (state.filterTab === "pinned" && !pinSet.has(ch.id)) return false;
+          if (state.categoryFilter !== "ALL" && (ch.group || "General") !== state.categoryFilter) return false;
+          if (q && !ch.name.toLowerCase().includes(q) && !(ch.group || "").toLowerCase().includes(q)) return false;
+          return true;
+        });
+
+      listEl.innerHTML = "";
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="p-8 text-center text-slate-400 text-sm">
+            ${escapeHtml(dict.noChannelsFound)}
+          </div>
+        `;
+        return;
+      }
+
+      const fragment = document.createDocumentFragment();
+      filtered.slice(0, 400).forEach((ch) => {
+        const isPlaying = ch.id === state.currentChannelId;
+        const isFav = favSet.has(ch.id);
+        const isPin = pinSet.has(ch.id);
+
+        const row = document.createElement("div");
+        row.tabIndex = 0;
+        row.setAttribute("data-channel-row", "true");
+        row.setAttribute("data-channel-id", ch.id);
+        row.onclick = () => playChannel(ch.id);
+        row.onkeydown = (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            playChannel(ch.id);
+          }
+        };
+        row.className = `tv-focusable cursor-pointer p-2.5 rounded-xl border flex items-center justify-between gap-2.5 ${
+          isPlaying
+            ? "bg-slate-800 accent-border shadow-md"
+            : "bg-slate-800/60 hover:bg-slate-800 border-slate-700/70"
+        }`;
+
+        const fallbackLogo = `https://placehold.co/44x44/1e293b/94a3b8?text=${encodeURIComponent(ch.name.slice(0, 2).toUpperCase())}`;
+
+        row.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0 flex-1">
+            <span class="w-8 h-8 rounded-lg ${isPlaying ? "accent-bg text-white" : "bg-slate-900 text-slate-300"} font-extrabold text-xs flex items-center justify-center shrink-0">
+              ${ch.chNumber}
+            </span>
+            <img
+              src="${escapeHtml(ch.logo || fallbackLogo)}"
+              onerror="this.src='${fallbackLogo}'"
+              alt=""
+              class="w-9 h-9 rounded-lg object-contain bg-slate-900/90 p-1 border border-slate-700/80 shrink-0"
+            />
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5">
+                <span class="text-sm font-bold text-white truncate">${escapeHtml(ch.name)}</span>
+                ${isPin ? `<i data-lucide="pin" class="w-3.5 h-3.5 text-amber-400 shrink-0"></i>` : ""}
+              </div>
+              <div class="text-[11px] text-slate-400 truncate">${escapeHtml(ch.group || "General")}</div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1 shrink-0">
+            <button
+              onclick="moveChannelToFirst('${ch.id}', event)"
+              title="${escapeHtml(dict.moveTop)}"
+              class="p-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-700 text-slate-300 hover:text-white text-[10px] font-extrabold"
+            >#1</button>
+            <button
+              onclick="togglePinChannel('${ch.id}', event)"
+              title="${escapeHtml(isPin ? dict.unpinChannel : dict.pinChannel)}"
+              class="p-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-700 ${isPin ? "text-amber-400" : "text-slate-400 hover:text-white"}"
+            >
+              <i data-lucide="pin" class="w-3.5 h-3.5"></i>
+            </button>
+            <button
+              onclick="toggleFavoriteChannel('${ch.id}', event)"
+              title="${escapeHtml(dict.favChannel)}"
+              class="p-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-700 ${isFav ? "text-rose-500" : "text-slate-400 hover:text-white"}"
+            >
+              <i data-lucide="heart" class="w-3.5 h-3.5"></i>
+            </button>
+            <button
+              onclick="deleteChannel('${ch.id}', event)"
+              title="${escapeHtml(dict.delChannel)}"
+              class="p-1.5 rounded-lg bg-slate-900/80 hover:bg-rose-600/30 text-slate-400 hover:text-rose-400"
+            >
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        `;
+        fragment.appendChild(row);
+      });
+
+      listEl.appendChild(fragment);
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 8. LIVE CHANNEL PLAYER (HLS.JS, 24/7 LOOP VIDEO, PHOTO CHANNEL)
+    // =========================================================================
+    function playChannel(channelId) {
+      const allOrdered = getAllOrderedChannels();
+      const chIndex = allOrdered.findIndex((c) => c.id === channelId);
+      if (chIndex === -1) return;
+
+      const ch = allOrdered[chIndex];
+      const chNumber = chIndex + 1;
+      state.currentChannelId = ch.id;
+      flashPlayerOsd();
+
+      const video = document.getElementById("video-player");
+      const photoScreen = document.getElementById("photo-channel-screen");
+      const photoImg = document.getElementById("photo-channel-img");
+      const loader = document.getElementById("player-loader");
+      const placeholder = document.getElementById("player-placeholder");
+
+      if (placeholder) placeholder.classList.add("hidden");
+
+      // Update OSD & Control Bar metadata
+      const osdNum = document.getElementById("osd-ch-num");
+      const osdName = document.getElementById("osd-ch-name");
+      const osdGroup = document.getElementById("osd-ch-group");
+      const barNum = document.getElementById("bar-ch-number");
+      const barTitle = document.getElementById("bar-ch-title");
+      const barCat = document.getElementById("bar-ch-category");
+      const barLogo = document.getElementById("bar-ch-logo");
+
+      if (osdNum) osdNum.textContent = `#${chNumber}`;
+      if (osdName) osdName.textContent = ch.name;
+      if (osdGroup) osdGroup.textContent = ch.group || "Live TV";
+      if (barNum) barNum.textContent = `#${chNumber}`;
+      if (barTitle) barTitle.textContent = ch.name;
+      if (barCat) barCat.textContent = ch.group || "GPK BOX SMART IPTV";
+      if (barLogo) {
+        barLogo.src = ch.logo || `https://placehold.co/48x48/1e293b/94a3b8?text=${encodeURIComponent(ch.name.slice(0, 2).toUpperCase())}`;
+      }
+
+      // Destroy previous HLS instance
+      if (state.hlsInstance) {
+        state.hlsInstance.destroy();
+        state.hlsInstance = null;
+      }
+
+      // Handle Photo Channel vs 24/7 Loop Video vs Live HLS Stream
+      if (ch.mediaType === "photo") {
+        if (video) {
+          video.pause();
+          video.removeAttribute("src");
+        }
+        if (loader) loader.classList.add("hidden");
+        if (photoImg) photoImg.src = ch.url;
+        if (photoScreen) photoScreen.classList.remove("hidden");
+      } else if (ch.mediaType === "video-loop") {
+        if (photoScreen) photoScreen.classList.add("hidden");
+        if (loader) loader.classList.add("hidden");
+        if (video) {
+          video.src = ch.url;
+          video.loop = true;
+          video.play().catch(() => {});
+        }
+      } else {
+        if (photoScreen) photoScreen.classList.add("hidden");
+        if (loader) loader.classList.remove("hidden");
+        if (video) {
+          video.loop = false;
+          if (window.Hls && Hls.isSupported() && ch.url.includes(".m3u8")) {
+            const hls = new Hls({ enableWorker: true, lowLatencyMode: true });
+            state.hlsInstance = hls;
+            hls.loadSource(ch.url);
+            hls.attachMedia(video);
+            hls.on(Hls.Events.MANIFEST_PARSED, () => {
+              if (loader) loader.classList.add("hidden");
+              video.play().catch(() => {});
+            });
+            hls.on(Hls.Events.ERROR, (_, data) => {
+              if (data.fatal && loader) {
+                loader.classList.add("hidden");
+              }
+            });
+          } else {
+            video.src = ch.url;
+            video.onloadeddata = () => {
+              if (loader) loader.classList.add("hidden");
+            };
+            video.onerror = () => {
+              if (loader) loader.classList.add("hidden");
+            };
+            video.play().catch(() => {
+              if (loader) loader.classList.add("hidden");
+            });
+          }
+        }
+      }
+
+      renderChannels();
+    }
+
+    function playFirstChannel() {
+      const all = getAllOrderedChannels();
+      if (all.length > 0) {
+        playChannel(all[0].id);
+      }
+    }
+
+    function nextChannel() {
+      const all = getAllOrderedChannels();
+      if (all.length === 0) return;
+      const idx = all.findIndex((c) => c.id === state.currentChannelId);
+      const nextIdx = idx === -1 ? 0 : (idx + 1) % all.length;
+      playChannel(all[nextIdx].id);
+    }
+
+    function prevChannel() {
+      const all = getAllOrderedChannels();
+      if (all.length === 0) return;
+      const idx = all.findIndex((c) => c.id === state.currentChannelId);
+      const prevIdx = idx <= 0 ? all.length - 1 : idx - 1;
+      playChannel(all[prevIdx].id);
+    }
+
+    function togglePlayPause() {
+      const video = document.getElementById("video-player");
+      if (!video || !video.src) return;
+      if (video.paused) {
+        video.play().catch(() => {});
+      } else {
+        video.pause();
+      }
+    }
+
+    function toggleMute() {
+      const video = document.getElementById("video-player");
+      const btn = document.getElementById("mute-btn");
+      if (!video) return;
+      video.muted = !video.muted;
+      if (btn) {
+        btn.innerHTML = `<i data-lucide="${video.muted ? "volume-x" : "volume-2"}" class="w-4 h-4"></i>`;
+        if (window.lucide) lucide.createIcons();
+      }
+    }
+
+    function toggleTheaterMode() {
+      document.body.classList.toggle("theater-active");
+    }
+
+    function toggleFullscreen() {
+      const container = document.getElementById("player-container");
+      if (!container) return;
+      if (!document.fullscreenElement) {
+        container.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    // =========================================================================
+    // 9. SETTINGS MODAL & SEARCH INPUTS
+    // =========================================================================
+    function openSettingsModal() {
+      const modal = document.getElementById("settings-modal");
+      if (modal) modal.classList.remove("hidden");
+      syncAdminLockUI();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeSettingsModal() {
+      const modal = document.getElementById("settings-modal");
+      if (modal) modal.classList.add("hidden");
+    }
+
+    function bindSearchInputs() {
+      const desktopInput = document.getElementById("search-input");
+      const mobileInput = document.getElementById("mobile-search-input");
+      const clearBtn = document.getElementById("clear-search-btn");
+
+      const onSearch = (val) => {
+        state.searchQuery = val;
+        if (desktopInput && desktopInput.value !== val) desktopInput.value = val;
+        if (mobileInput && mobileInput.value !== val) mobileInput.value = val;
+        if (clearBtn) clearBtn.classList.toggle("hidden", !val);
+        renderChannels();
+      };
+
+      if (desktopInput) desktopInput.addEventListener("input", (e) => onSearch(e.target.value));
+      if (mobileInput) mobileInput.addEventListener("input", (e) => onSearch(e.target.value));
+      if (clearBtn) {
+        clearBtn.addEventListener("click", () => onSearch(""));
+      }
+
+      setupUniversalRemoteAndMouseControls();
+    }
+
+    // =========================================================================
+    // 10. UNIVERSAL TV REMOTE (D-PAD, NUMBER ZAP, CH+/-, BACK) & MOUSE CONTROLS
+    // =========================================================================
+    let osdHideTimer = null;
+    let zapBuffer = "";
+    let zapTimer = null;
+
+    function flashPlayerOsd() {
+      const osd = document.getElementById("player-osd-top");
+      if (!osd) return;
+      osd.style.opacity = "1";
+      clearTimeout(osdHideTimer);
+      osdHideTimer = setTimeout(() => {
+        osd.style.opacity = "";
+      }, 3500);
+    }
+
+    function handleRemoteNumberInput(digit) {
+      zapBuffer = (zapBuffer + digit).slice(0, 4);
+      const osdBox = document.getElementById("remote-number-osd");
+      const digitsEl = document.getElementById("remote-number-digits");
+      if (osdBox && digitsEl) {
+        digitsEl.textContent = zapBuffer;
+        osdBox.classList.remove("hidden");
+      }
+
+      clearTimeout(zapTimer);
+      zapTimer = setTimeout(() => {
+        const targetNum = parseInt(zapBuffer, 10);
+        zapBuffer = "";
+        if (osdBox) osdBox.classList.add("hidden");
+
+        const allOrdered = getAllOrderedChannels();
+        if (!isNaN(targetNum) && targetNum >= 1 && targetNum <= allOrdered.length) {
+          playChannel(allOrdered[targetNum - 1].id);
+        }
+      }, 1100);
+    }
+
+    function moveDpadFocus(direction) {
+      const modal = document.getElementById("settings-modal");
+      const isModalOpen = modal && !modal.classList.contains("hidden");
+      const root = isModalOpen ? modal : document;
+      const focusables = Array.from(root.querySelectorAll(".tv-focusable")).filter(
+        (el) => el.offsetParent !== null && !el.disabled
+      );
+      if (focusables.length === 0) return;
+
+      const active = document.activeElement;
+      const currentIdx = focusables.indexOf(active);
+
+      if (currentIdx === -1) {
+        const playingRow = focusables.find((el) => el.getAttribute("data-channel-id") === state.currentChannelId);
+        const target = playingRow || focusables[0];
+        target.focus();
+        target.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        return;
+      }
+
+      let nextIdx = currentIdx;
+      if (direction === "Down" || direction === "Right") {
+        nextIdx = (currentIdx + 1) % focusables.length;
+      } else if (direction === "Up" || direction === "Left") {
+        nextIdx = (currentIdx - 1 + focusables.length) % focusables.length;
+      }
+
+      const nextEl = focusables[nextIdx];
+      nextEl.focus();
+      nextEl.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+
+    function setupUniversalRemoteAndMouseControls() {
+      const playerContainer = document.getElementById("player-container");
+      if (playerContainer) {
+        playerContainer.addEventListener("mousemove", flashPlayerOsd);
+        playerContainer.addEventListener("dblclick", toggleFullscreen);
+        playerContainer.addEventListener(
+          "wheel",
+          (e) => {
+            e.preventDefault();
+            if (e.deltaY > 0) {
+              nextChannel();
+            } else if (e.deltaY < 0) {
+              prevChannel();
+            }
+          },
+          { passive: false }
+        );
+      }
+
+      window.addEventListener("keydown", (e) => {
+        const tag = document.activeElement ? document.activeElement.tagName : "";
+        const isTyping = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+
+        if (
+          e.key === "Escape" ||
+          (e.key === "Backspace" && !isTyping) ||
+          e.key === "BrowserBack" ||
+          e.keyCode === 461 ||
+          e.keyCode === 10009
+        ) {
+          const modal = document.getElementById("settings-modal");
+          if (modal && !modal.classList.contains("hidden")) {
+            e.preventDefault();
+            closeSettingsModal();
+          } else if (document.fullscreenElement) {
+            e.preventDefault();
+            document.exitFullscreen().catch(() => {});
+          } else if (document.body.classList.contains("theater-active")) {
+            e.preventDefault();
+            toggleTheaterMode();
+          }
+          return;
+        }
+
+        if (isTyping) return;
+
+        if (/^[0-9]$/.test(e.key)) {
+          e.preventDefault();
+          handleRemoteNumberInput(e.key);
+          return;
+        }
+
+        if (e.key === "ChannelUp" || e.key === "PageUp" || e.keyCode === 427) {
+          e.preventDefault();
+          nextChannel();
+          return;
+        }
+        if (e.key === "ChannelDown" || e.key === "PageDown" || e.keyCode === 428) {
+          e.preventDefault();
+          prevChannel();
+          return;
+        }
+
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          moveDpadFocus("Down");
+          return;
+        }
+        if (e.key === "ArrowUp") {
+          e.preventDefault();
+          moveDpadFocus("Up");
+          return;
+        }
+        if (e.key === "ArrowRight") {
+          e.preventDefault();
+          moveDpadFocus("Right");
+          return;
+        }
+        if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          moveDpadFocus("Left");
+          return;
+        }
+
+        if (e.key === "m" || e.key === "M" || e.key === "AudioVolumeMute") {
+          e.preventDefault();
+          toggleMute();
+        } else if (e.key === "f" || e.key === "F") {
+          e.preventDefault();
+          toggleFullscreen();
+        } else if (e.key === "MediaPlayPause") {
+          e.preventDefault();
+          togglePlayPause();
+        } else if (e.key === "i" || e.key === "I" || e.key === "Info") {
+          e.preventDefault();
+          flashPlayerOsd();
+        }
+      });
+    }
+
+    // Boot Application on Window Load
+    window.addEventListener("DOMContentLoaded", async () => {
+      setTheme(state.theme);
+      applyLanguage();
+      bindSearchInputs();
+      initPlaylists();
+      await loadPlaylist(state.activePlaylistId);
+      playFirstChannel();
+      if (window.lucide) lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
