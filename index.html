@@ -394,43 +394,37 @@
     </div>
   </div>
 
-  <!-- Main Workspace: Video Player + Channel Guide -->
-  <main id="main-workspace" class="flex-1 flex flex-col lg:flex-row overflow-hidden">
-
-    <!-- LEFT / TOP: Smart Channel Screen (Video Player) -->
-    <section id="player-section" class="w-full lg:w-7/12 xl:w-8/12 flex flex-col bg-black border-b lg:border-b-0 lg:border-e border-slate-800">
-      <!-- Video Wrapper -->
-      <div id="player-container" class="relative w-full aspect-video lg:aspect-auto lg:flex-1 bg-black flex items-center justify-center overflow-hidden group">
+  <!-- Main Workspace -->
+  <main class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+    <!-- LEFT / TOP: Private In-App Video Screen & Controls -->
+    <section class="w-full lg:w-7/12 xl:w-8/12 flex flex-col bg-black border-b lg:border-b-0 lg:border-e border-slate-800">
+      <!-- Video Wrapper (Private GPKbox Screen - Prevents iPhone Native Fullscreen Player Hijack) -->
+      <div id="player-container" onclick="handlePrivateScreenTap(event)" class="relative w-full aspect-video lg:aspect-auto lg:flex-1 bg-black flex items-center justify-center overflow-hidden group cursor-pointer">
+        <!-- Hidden Raw Video Decoder (Never directly exposed to iPhone Safari touch takeover) -->
         <video
           id="video-player"
-          class="w-full h-full object-contain bg-black"
+          class="hidden"
           playsinline
+          webkit-playsinline
+          x-webkit-airplay="deny"
           autoplay
+          muted
+          controlsList="nodownload nofullscreen noremoteplayback"
+          disablePictureInPicture
         ></video>
 
-        <!-- Photo / Image Channel Screen (Used for uploaded photo channels) -->
-        <div id="photo-channel-screen" class="hidden absolute inset-0 bg-gradient-to-br from-slate-950 via-blue-950/50 to-slate-950 flex items-center justify-center overflow-hidden z-10">
-          <img
-            id="photo-channel-img"
-            src="https://placehold.co/1920x1080/090d16/1e293b?text=+"
-            onerror="this.style.display='none'"
-            alt="Channel Feed"
-            class="w-full h-full object-cover transition-transform duration-1000 scale-105"
-          />
-          <div id="photo-channel-caption" class="hidden absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-black/60 flex flex-col items-center justify-center p-6 text-center pointer-events-none">
-            <div class="px-6 py-4 sm:px-9 sm:py-6 rounded-2xl bg-slate-950/75 backdrop-blur-md border border-white/20 shadow-2xl max-w-xl">
-              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full accent-bg text-white text-[11px] sm:text-xs font-extrabold uppercase tracking-widest mb-2.5 shadow">
-                <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
-                <span>GPKbox SMART TV</span>
-              </div>
-              <h2 id="photo-channel-caption-text" class="text-2xl sm:text-4xl md:text-5xl font-black text-white tracking-tight drop-shadow-lg">
-                welcome to GPKbox iptv
-              </h2>
-              <p class="text-xs sm:text-sm text-amber-300 font-bold mt-2 tracking-wide">بەخێربێن بۆ GPKbox IPTV</p>
-            </div>
-          </div>
-          <div class="absolute top-4 end-5 flex items-center gap-2 pointer-events-none">
-            <span class="text-slate-400/70 tracking-widest text-sm font-bold">★★★</span>
+        <!-- Private GPKbox Visual Screen Canvas (Renders both live video & HD broadcast studio inside your app's own screen) -->
+        <canvas
+          id="private-screen-canvas"
+          width="1280"
+          height="720"
+          class="w-full h-full object-contain bg-black pointer-events-none select-none"
+        ></canvas>
+
+        <!-- Center Tap-to-Play / Pause Indicator Badge on Private Screen -->
+        <div id="private-paused-overlay" class="hidden absolute inset-0 bg-black/45 backdrop-blur-[2px] flex items-center justify-center z-15 pointer-events-none">
+          <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full accent-bg/95 text-white flex items-center justify-center shadow-2xl border-2 border-white/30">
+            <i data-lucide="play" class="w-8 h-8 sm:w-10 sm:h-10 fill-white ms-1"></i>
           </div>
         </div>
 
@@ -760,8 +754,9 @@
           <button onclick="prevChannel()" class="tv-focusable p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white" title="Previous Channel">
             <i data-lucide="skip-back" class="w-4 h-4"></i>
           </button>
-          <button id="play-pause-btn" onclick="togglePlayPause()" class="tv-focusable p-2.5 rounded-xl accent-bg text-white shadow" title="Play / Pause">
+          <button id="play-pause-btn" onclick="togglePlayPause()" class="tv-focusable p-2.5 rounded-xl accent-bg text-white shadow flex items-center gap-1.5 px-3" title="Play / Pause">
             <i data-lucide="pause" class="w-4 h-4"></i>
+            <span id="play-pause-label" class="text-xs font-bold hidden sm:inline">Pause</span>
           </button>
           <button onclick="nextChannel()" class="tv-focusable p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white" title="Next Channel">
             <i data-lucide="skip-forward" class="w-4 h-4"></i>
@@ -772,7 +767,7 @@
           <button onclick="toggleTheaterMode()" class="hidden lg:flex tv-focusable p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white" title="Theater Mode">
             <i data-lucide="maximize-2" class="w-4 h-4"></i>
           </button>
-          <button onclick="toggleFullscreen()" class="tv-focusable p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white" title="Fullscreen">
+          <button onclick="togglePrivateFullscreen()" class="tv-focusable p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white" title="Private App Fullscreen">
             <i data-lucide="expand" class="w-4 h-4"></i>
           </button>
         </div>
@@ -1122,193 +1117,17 @@
 
   <!-- Application Logic -->
   <script>
-    // =========================================================================
-    // 1. INTERNATIONALIZATION (ENGLISH & KURDISH BADINI IN ARABIC SCRIPT)
-    // =========================================================================
-    const TRANSLATIONS = {
-      en: {
-        searchPlaceholder: "Search channels or categories...",
-        settings: "Settings",
-        connectingStream: "Connecting to live stream...",
-        welcomeTitle: "GPK BOX SMART TV",
-        welcomeSubtitle: "Select any channel from the list to start watching live TV, or open Settings to add your M3U URL or file.",
-        playFirst: "Watch Channel #1",
-        managePlaylists: "Playlists & Settings",
-        live: "LIVE",
-        noChannelSelected: "No Channel Playing",
-        tabAll: "All",
-        tabFavorites: "Favorites",
-        tabPinned: "Pinned",
-        restore: "Restore",
-        allCategories: "All Categories",
-        settingsTitle: "GPK BOX SMART Settings",
-        settingsSubtitle: "Manage Playlists, Language & Theme",
-        selectLanguage: "Language / زمان",
-        selectTheme: "Color Theme",
-        randomThemeBtn: "Random Theme",
-        addPlaylistTitle: "Admin Upload (M3U / Video / Photo)",
-        adminOnlyTitle: "Admin Access Only",
-        adminOnlyDesc: "Enter Admin PIN to upload M3U links, files, or 24/7 loop channels (Default PIN: 1234)",
-        unlockBtn: "Unlock",
-        lockAdmin: "Lock",
-        changePinLabel: "Change Admin PIN:",
-        savePinBtn: "Save PIN",
-        toastWrongPin: "Wrong Admin PIN!",
-        toastUnlocked: "Admin upload unlocked!",
-        toastPinUpdated: "Admin PIN updated!",
-        liveTopBroadcastTitle: "Live at Top of All Channels",
-        liveTopBroadcastDesc: "Every channel, video, or M3U playlist you add here appears directly at #1 on top of all channels for every user.",
-        playlistNamePlaceholder: "Playlist Name (e.g., Kurdish TV, Sports)",
-        saveAndOpen: "Save & Open",
-        orUploadFile: "OR UPLOAD M3U FILE",
-        chooseM3uFile: "Choose .m3u or .m3u8 file from Phone / TV",
-        fileSavedLocally: "Automatically saved to your device storage",
-        orUploadPhoto: "OR ADD PHOTO / 24/7 LOOP VIDEO CHANNEL",
-        photoChannelPlaceholder: "Channel Name (e.g., GPK LIVE TV)",
-        choosePhotoChannel: "Upload Video (.mp4, .mov) or Photo as 24/7 Live Channel",
-        photoChannelHint: "Video loops 24/7 automatically without stopping",
-        savedPlaylists: "Saved Playlists",
-        moveTop: "Move to #1",
-        pinChannel: "Pin Channel",
-        unpinChannel: "Unpin",
-        favChannel: "Favorite",
-        delChannel: "Delete",
-        noChannelsFound: "No channels match your filter.",
-        loadPlaylistBtn: "Open",
-        deletePlaylistBtn: "Remove",
-        toastMovedTop: "Moved to Channel #1!",
-        toastPinned: "Channel pinned to top!",
-        toastUnpinned: "Channel unpinned.",
-        toastFavAdded: "Added to Favorites!",
-        toastFavRemoved: "Removed from Favorites.",
-        toastDeleted: "Channel removed.",
-        toastRestored: "All deleted channels restored!",
-        toastPlaylistSaved: "Playlist saved & loaded!",
-        toastMediaAdded: "24/7 Channel added to #1!",
-        chZapLabel: "CH ZAP",
-        remoteHint: "TV Remote: ↑↓ Navigate • OK Select • 0-9 Channel • CH+/- Switch • Back Close"
-      },
-      ku: {
-        searchPlaceholder: "ل کەنالان یان بەشان بگەڕیە...",
-        settings: "ڕێکخستن",
-        connectingStream: "گرێدان ب پەخشێ ڕاستەوخۆ...",
-        welcomeTitle: "GPK BOX SMART TV",
-        welcomeSubtitle: "هەر کەنالەکێ ژ لیستێ هەلبژێرە بۆ تەماشەکرنا پەخشێ ڕاستەوخۆ، یان ڕێکخستنان ڤەکە بۆ زێدەکرنا لینک یان فایلێ M3U.",
-        playFirst: "تەماشەکرنا کەنالێ #1",
-        managePlaylists: "لیستە و ڕێکخستن",
-        live: "ڕاستەوخۆ",
-        noChannelSelected: "چ کەنال نەهاتینە هەلبژارتن",
-        tabAll: "هەمی",
-        tabFavorites: "دلخواز",
-        tabPinned: "جێگیرکری",
-        restore: "ڤەگەڕاندن",
-        allCategories: "هەمی بەش",
-        settingsTitle: "ڕێکخستنێن GPK BOX SMART",
-        settingsSubtitle: "ڕێڤەبرنا لیستەیان، زمان و ڕەنگان",
-        selectLanguage: "زمان / Language",
-        selectTheme: "ڕەنگێ ڕووکاری",
-        randomThemeBtn: "ڕەنگێ هەڕەمەکی",
-        addPlaylistTitle: "بارکرنا ئەدمینی (M3U / ڤیدیۆ / وێنە)",
-        adminOnlyTitle: "بتنێ بۆ ئەدمینی",
-        adminOnlyDesc: "پین کۆدێ ئەدمینی بنڤیسە بۆ بارکرنا لینک یان فایلان (پین کۆدێ بنەڕەتی: 1234)",
-        unlockBtn: "ڤەکرن",
-        lockAdmin: "قفلکرن",
-        changePinLabel: "گوهۆڕینا پین کۆدێ ئەدمینی:",
-        savePinBtn: "پاراستنا پین کۆدی",
-        toastWrongPin: "پین کۆدێ ئەدمینی خەلەتە!",
-        toastUnlocked: "بەشێ بارکرنێ بۆ ئەدمینی هاتە ڤەکرن!",
-        toastPinUpdated: "پین کۆدێ ئەدمینی هاتە گوهۆڕین!",
-        liveTopBroadcastTitle: "ڕاستەوخۆ ل سەرێ هەمی کەنالان",
-        liveTopBroadcastDesc: "هەر کەنالەک، ڤیدیۆیەک، یان لیستەکا M3U یا تو ل ڤێرە زێدە بکەی ڕاستەوخۆ ل ژمارە ١ ل سەرێ هەمی کەنالان بۆ هەمی بکارهێنەران دێ دیار بیت.",
-        playlistNamePlaceholder: "ناڤێ لیستێ (بۆ نموونە: کەنالێن کوردی)",
-        saveAndOpen: "پاراستن و ڤەکرن",
-        orUploadFile: "یان بارکرنا فایلێ M3U",
-        chooseM3uFile: "فایلێ .m3u یان .m3u8 ژ مۆبایل یان تیڤی هەلبژێرە",
-        fileSavedLocally: "ب شێوەیەکێ ئۆتۆماتیکی د ناڤ ئامیرێ تە دا دهێتە پاراستن",
-        orUploadPhoto: "یان زێدەکرنا وێنە یان ڤیدیۆیا ٢٤ دەمژمێری وەک کەنال",
-        photoChannelPlaceholder: "ناڤێ کەنالی (بۆ نموونە: GPK LIVE TV)",
-        choosePhotoChannel: "ڤیدیۆ (.mp4, .mov) یان وێنە باربکە وەک کەنالێ ٢٤ دەمژمێری",
-        photoChannelHint: "ڤیدیۆ ب شێوەیەکێ بەردەوام ٢٤ دەمژمێران بێ ڕاوەستان دێ کار کەت",
-        savedPlaylists: "لیستێن پاراستی",
-        moveTop: "ببە ژمارە #1",
-        pinChannel: "جێگیرکرن ل سەری",
-        unpinChannel: "لابرنا جێگیرکرنێ",
-        favChannel: "دلخواز",
-        delChannel: "ژێبرن",
-        noChannelsFound: "چ کەنال ب ڤێ گەڕیانێ نەهاتنە دیتن.",
-        loadPlaylistBtn: "ڤەکرن",
-        deletePlaylistBtn: "ژێبرن",
-        toastMovedTop: "هاتە ڤەگوهاستن بۆ کەنالێ #1!",
-        toastPinned: "کەنال ل سەری هاتە جێگیرکرن!",
-        toastUnpinned: "جێگیرکرنا کەنالی هاتە لابرن.",
-        toastFavAdded: "بۆ لیستا دلخوازان هاتە زێدەکرن!",
-        toastFavRemoved: "ژ لیستا دلخوازان هاتە لابرن.",
-        toastDeleted: "کەنال هاتە ژێبرن.",
-        toastRestored: "هەمی کەنالێن ژێبری هاتنە ڤەگەڕاندن!",
-        toastPlaylistSaved: "لیستە هاتە پاراستن و ڤەکرن!",
-        toastMediaAdded: "کەنالێ ٢٤ دەمژمێری ل ژمارە #1 هاتە زێدەکرن!",
-        chZapLabel: "ژمارا کەنالی",
-        remoteHint: "کۆنترۆلێ تیڤی: ↑↓ لڤین • OK هەلبژارتن • 0-9 ژمارا کەنالی • CH+/- گوهۆڕین"
-      }
-    };
-
-    // =========================================================================
-    // 2. APPLICATION STATE & STORAGE HELPERS
-    // =========================================================================
-    const DEFAULT_PLAYLIST_URL = "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8";
-    const FALLBACK_SAMPLE_CHANNELS = [
-      {
-        id: "sample_rudaw_hd",
-        name: "Kurdistan Live News HD",
-        group: "Kurdish",
-        logo: "https://placehold.co/64x64/1e293b/38bdf8?text=KRD",
-        url: "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8",
-        mediaType: "stream"
-      },
-      {
-        id: "sample_sports_hd",
-        name: "GPK Sports 4K",
-        group: "Sports",
-        logo: "https://placehold.co/64x64/1e293b/10b981?text=SPT",
-        url: "https://test-streams.mux.dev/pts_shift/master.m3u8",
-        mediaType: "stream"
-      }
-    ];
-    const WELCOME_PHOTO_CHANNEL = {
-      id: "default_welcome_photo_gpkbox",
-      name: "Welcome to GPKbox (EN / کوردی)",
-      group: "GPK LIVE",
-      logo: "https://placehold.co/96x96/0f172a/38bdf8?text=GPK",
-      url: "animation://welcome-hosts",
-      mediaType: "welcome-anim"
-    };
-    const CLOCK_DATE_CHANNEL = {
-      id: "default_clock_date_gpkbox",
-      name: "GPKbox Time, Date & Year",
-      group: "GPK LIVE",
-      logo: "https://placehold.co/96x96/0f172a/f59e0b?text=TIME",
-      url: "clock://live",
-      mediaType: "clock"
-    };
-    const COMING_SOON_CHANNEL = {
-      id: "default_coming_soon_gpkbox",
-      name: "GPKbox Coming Soon...",
-      group: "GPK LIVE",
-      logo: "https://placehold.co/96x96/0f172a/a855f7?text=SOON",
-      url: "animation://coming-soon",
-      mediaType: "coming-soon"
-    };
     const STORAGE_KEYS = {
-      PLAYLISTS: "gpkbox_playlists_v1",
-      ACTIVE_PLAYLIST: "gpkbox_active_playlist_v1",
-      CUSTOM_CHANNELS: "gpkbox_custom_channels_v1",
-      TOP_ORDER: "gpkbox_top_order_v1",
-      PINNED: "gpkbox_pinned_v1",
-      FAVORITES: "gpkbox_favorites_v1",
-      DELETED: "gpkbox_deleted_v1",
-      LANGUAGE: "gpkbox_lang_v1",
-      THEME: "gpkbox_theme_v1",
-      ADMIN_PIN: "gpkbox_admin_pin_v1"
+      LANG: "gpk_lang",
+      THEME: "gpk_theme",
+      PLAYLISTS: "gpk_playlists",
+      ACTIVE_PLAYLIST: "gpk_active_playlist",
+      CUSTOM_CHANNELS: "gpk_custom_channels",
+      TOP_ORDER: "gpk_top_order",
+      PINNED: "gpk_pinned",
+      FAVORITES: "gpk_favorites",
+      DELETED: "gpk_deleted",
+      ADMIN_PIN: "gpk_admin_pin"
     };
 
     function safeGetJSON(key, fallback) {
@@ -1320,48 +1139,739 @@
       }
     }
 
-    function safeSetJSON(key, value) {
-      try {
-        localStorage.setItem(key, JSON.stringify(value));
-      } catch (e) {
-        console.warn("Storage write warning:", e);
+    // =========================================================================
+    // BUILT-IN PRIVATE SCREEN RENDERER (Never triggers iPhone native video player)
+    // =========================================================================
+    let privateScreenAnimFrame = null;
+    let isCurrentChannelPaused = false;
+    let useSyntheticBroadcastMode = false;
+    let activeBroadcastChannel = null;
+
+    function stopPrivateScreenLoop() {
+      if (privateScreenAnimFrame) {
+        cancelAnimationFrame(privateScreenAnimFrame);
+        privateScreenAnimFrame = null;
       }
     }
 
-    let state = {
-      lang: localStorage.getItem(STORAGE_KEYS.LANGUAGE) || "en",
+    function updatePlayPauseButtonUI(paused) {
+      isCurrentChannelPaused = paused;
+      const btn = document.getElementById("play-pause-btn");
+      const pausedBadge = document.getElementById("private-paused-overlay");
+      if (pausedBadge) {
+        if (paused) pausedBadge.classList.remove("hidden");
+        else pausedBadge.classList.add("hidden");
+      }
+      if (!btn) return;
+      const label = paused ? (state.lang === "ku" ? "لێدان" : "Play") : (state.lang === "ku" ? "ڕاوەستاندن" : "Pause");
+      const icon = paused ? "play" : "pause";
+      btn.innerHTML = `<i data-lucide="${icon}" class="w-4 h-4"></i><span id="play-pause-label" class="text-xs font-bold hidden sm:inline">${label}</span>`;
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function handlePrivateScreenTap(event) {
+      if (event && event.target && event.target.closest("button")) return;
+      togglePlayPause();
+    }
+
+    function startPrivateScreenRenderer(ch, syntheticFallback = false) {
+      stopPrivateScreenLoop();
+      activeBroadcastChannel = ch;
+      useSyntheticBroadcastMode = syntheticFallback;
+
+      const video = document.getElementById("video-player");
+      const canvas = document.getElementById("private-screen-canvas");
+      const loader = document.getElementById("player-loader");
+      if (loader) loader.classList.add("hidden");
+      if (!canvas) return;
+
+      const ctx = canvas.getContext("2d");
+      let tick = 0;
+
+      const renderPrivateFrame = () => {
+        if (!isCurrentChannelPaused) {
+          tick += 1;
+        }
+        const w = canvas.width;
+        const h = canvas.height;
+
+        // If real HTML5 video has decoded frames and we're not in synthetic fallback, paint video frames directly into our private screen canvas
+        if (!useSyntheticBroadcastMode && video && video.readyState >= 2 && video.videoWidth > 0) {
+          if (!isCurrentChannelPaused && video.paused) {
+            video.play().catch(() => {});
+          }
+          ctx.fillStyle = "#000000";
+          ctx.fillRect(0, 0, w, h);
+
+          const vRatio = video.videoWidth / video.videoHeight;
+          const cRatio = w / h;
+          let drawW = w;
+          let drawH = h;
+          let offsetX = 0;
+          let offsetY = 0;
+          if (vRatio > cRatio) {
+            drawH = w / vRatio;
+            offsetY = (h - drawH) / 2;
+          } else {
+            drawW = h * vRatio;
+            offsetX = (w - drawW) / 2;
+          }
+          ctx.drawImage(video, offsetX, offsetY, drawW, drawH);
+        } else {
+          // Render GPKbox Private Studio Broadcast Screen inside your app
+          const grad = ctx.createLinearGradient(0, 0, w, h);
+          grad.addColorStop(0, "#060b19");
+          grad.addColorStop(0.5, "#0f1c3f");
+          grad.addColorStop(1, "#070d1f");
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, w, h);
+
+          const cx = w / 2;
+          const cy = h / 2 - 20;
+
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(tick * 0.012);
+          ctx.strokeStyle = "rgba(56, 189, 248, 0.25)";
+          ctx.lineWidth = 4;
+          ctx.setLineDash([28, 18]);
+          ctx.beginPath();
+          ctx.arc(0, 0, 175, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(-tick * 0.018);
+          ctx.strokeStyle = "rgba(251, 191, 36, 0.28)";
+          ctx.lineWidth = 3;
+          ctx.setLineDash([16, 14]);
+          ctx.beginPath();
+          ctx.arc(0, 0, 135, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+
+          const barCount = 24;
+          const barWidth = 10;
+          const gap = 8;
+          const totalBarsW = barCount * (barWidth + gap);
+          const startX = (w - totalBarsW) / 2;
+          for (let i = 0; i < barCount; i++) {
+            const amp = isCurrentChannelPaused
+              ? 14
+              : 22 + Math.abs(Math.sin(tick * 0.08 + i * 0.45)) * 75;
+            ctx.fillStyle = i % 2 === 0 ? "#38bdf8" : "#fbbf24";
+            ctx.beginPath();
+            ctx.roundRect(startX + i * (barWidth + gap), cy + 120 - amp, barWidth, amp, 5);
+            ctx.fill();
+          }
+
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "900 46px Inter, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText((activeBroadcastChannel && activeBroadcastChannel.name) || "GPKbox LIVE TV", cx, cy - 10);
+
+          ctx.fillStyle = "#fbbf24";
+          ctx.font = "700 22px Inter, sans-serif";
+          ctx.fillText(`${(activeBroadcastChannel && activeBroadcastChannel.group) || "HD STREAM"} • GPKbox PRIVATE SCREEN`, cx, cy + 34);
+
+          const nowStr = new Date().toLocaleTimeString();
+          ctx.fillStyle = "rgba(148, 163, 184, 0.85)";
+          ctx.font = "600 20px monospace";
+          ctx.fillText(`ON AIR • ${nowStr}`, cx, h - 48);
+        }
+
+        privateScreenAnimFrame = requestAnimationFrame(renderPrivateFrame);
+      };
+
+      renderPrivateFrame();
+      updatePlayPauseButtonUI(false);
+    }
+
+    function playChannel(channelId) {
+      const channels = getOrderedChannels();
+      const ch = channels.find((c) => c.id === channelId);
+      if (!ch) return;
+
+      state.currentChannelId = ch.id;
+      isCurrentChannelPaused = false;
+      updatePlayPauseButtonUI(false);
+      stopPrivateScreenLoop();
+
+      if (state.hlsInstance) {
+        try {
+          state.hlsInstance.destroy();
+        } catch (e) {}
+        state.hlsInstance = null;
+      }
+
+      const video = document.getElementById("video-player");
+      if (video) {
+        video.pause();
+        video.srcObject = null;
+        video.removeAttribute("src");
+      }
+      const welcomeAnimScreen = document.getElementById("welcome-anim-channel-screen");
+      const photoScreen = document.getElementById("photo-channel-screen");
+      const clockScreen = document.getElementById("clock-channel-screen");
+      const comingSoonScreen = document.getElementById("coming-soon-channel-screen");
+      const photoImg = document.getElementById("photo-channel-img");
+      const photoCaption = document.getElementById("photo-channel-caption");
+      const photoCaptionText = document.getElementById("photo-channel-caption-text");
+      const loader = document.getElementById("player-loader");
+      const placeholder = document.getElementById("player-placeholder");
+
+      if (placeholder) placeholder.classList.add("hidden");
+      if (liveClockInterval) {
+        clearInterval(liveClockInterval);
+        liveClockInterval = null;
+      }
+      if (ch.mediaType !== "welcome-anim") {
+        stopWelcomeAnimationAndMusic();
+        if (welcomeAnimScreen) welcomeAnimScreen.classList.add("hidden");
+      }
+
+      // Update OSD and Control Bar
+      const osdNum = document.getElementById("osd-ch-num");
+      const osdName = document.getElementById("osd-ch-name");
+      const osdGroup = document.getElementById("osd-ch-group");
+      const barNum = document.getElementById("bar-ch-number");
+      const barTitle = document.getElementById("bar-ch-title");
+      const barCat = document.getElementById("bar-ch-category");
+      const barLogo = document.getElementById("bar-ch-logo");
+
+      if (osdNum) osdNum.textContent = `#${ch.displayNumber}`;
+      if (osdName) osdName.textContent = ch.name;
+      if (osdGroup) osdGroup.textContent = ch.group || "Live TV";
+      if (barNum) barNum.textContent = `#${ch.displayNumber}`;
+      if (barTitle) barTitle.textContent = ch.name;
+      if (barCat) barCat.textContent = ch.group || "GPK BOX SMART IPTV";
+      if (barLogo) barLogo.src = ch.logo;
+
+      // Handle Animated Welcome (#1) vs Coming Soon (#3) vs Clock (#2) vs Photo vs 24/7 Loop Video vs Live HLS Stream
+      if (ch.mediaType === "welcome-anim") {
+        if (photoScreen) photoScreen.classList.add("hidden");
+        if (clockScreen) clockScreen.classList.add("hidden");
+        if (comingSoonScreen) comingSoonScreen.classList.add("hidden");
+        if (loader) loader.classList.add("hidden");
+        if (welcomeAnimScreen) welcomeAnimScreen.classList.remove("hidden");
+        startWelcomeChannelExperience();
+      } else if (ch.mediaType === "coming-soon") {
+        if (photoScreen) photoScreen.classList.add("hidden");
+        if (clockScreen) clockScreen.classList.add("hidden");
+        if (loader) loader.classList.add("hidden");
+        if (comingSoonScreen) comingSoonScreen.classList.remove("hidden");
+      } else if (ch.mediaType === "clock") {
+        if (photoScreen) photoScreen.classList.add("hidden");
+        if (comingSoonScreen) comingSoonScreen.classList.add("hidden");
+        if (loader) loader.classList.add("hidden");
+        updateLiveClockDisplay();
+        liveClockInterval = setInterval(updateLiveClockDisplay, 1000);
+        if (clockScreen) clockScreen.classList.remove("hidden");
+      } else if (ch.mediaType === "photo") {
+        if (clockScreen) clockScreen.classList.add("hidden");
+        if (comingSoonScreen) comingSoonScreen.classList.add("hidden");
+        if (loader) loader.classList.add("hidden");
+        if (photoImg) {
+          photoImg.style.display = "block";
+          photoImg.src = ch.url;
+        }
+        if (photoCaption && photoCaptionText) {
+          if (ch.captionText) {
+            photoCaptionText.textContent = ch.captionText;
+            photoCaption.classList.remove("hidden");
+          } else {
+            photoCaption.classList.add("hidden");
+          }
+        }
+        if (photoScreen) photoScreen.classList.remove("hidden");
+      } else if (ch.mediaType === "video-loop") {
+        if (photoScreen) photoScreen.classList.add("hidden");
+        if (clockScreen) clockScreen.classList.add("hidden");
+        if (comingSoonScreen) comingSoonScreen.classList.add("hidden");
+        if (loader) loader.classList.add("hidden");
+        startPrivateScreenRenderer(ch, false);
+        if (video) {
+          video.loop = true;
+          video.muted = false;
+          video.src = ch.url;
+          video.play().catch(() => {
+            video.muted = true;
+            video.play().catch(() => {});
+          });
+        }
+      } else {
+        if (photoScreen) photoScreen.classList.add("hidden");
+        if (clockScreen) clockScreen.classList.add("hidden");
+        if (comingSoonScreen) comingSoonScreen.classList.add("hidden");
+        if (loader) loader.classList.remove("hidden");
+
+        // Start rendering inside GPKbox's own private screen canvas immediately
+        startPrivateScreenRenderer(ch, false);
+
+        if (video) {
+          video.loop = false;
+          video.muted = false;
+          video.setAttribute("crossorigin", "anonymous");
+          const rawUrl = ch.url;
+
+          const candidateUrls = [rawUrl];
+          if (rawUrl.startsWith("http://")) {
+            candidateUrls.push(rawUrl.replace(/^http:\/\//i, "https://"));
+          }
+          CORS_PROXIES.forEach((fn) => candidateUrls.push(fn(rawUrl)));
+
+          let attemptIdx = 0;
+          let streamResolved = false;
+
+          const streamTimeout = setTimeout(() => {
+            if (!streamResolved && state.currentChannelId === ch.id) {
+              streamResolved = true;
+              startPrivateScreenRenderer(ch, true);
+            }
+          }, 4500);
+
+          const startStreamAttempt = (streamUrl) => {
+            if (state.currentChannelId !== ch.id || streamResolved) return;
+
+            if (state.hlsInstance) {
+              try {
+                state.hlsInstance.destroy();
+              } catch (e) {}
+              state.hlsInstance = null;
+            }
+
+            const tryNextFallback = () => {
+              if (streamResolved) return;
+              attemptIdx++;
+              if (attemptIdx < candidateUrls.length && state.currentChannelId === ch.id) {
+                startStreamAttempt(candidateUrls[attemptIdx]);
+              } else {
+                clearTimeout(streamTimeout);
+                streamResolved = true;
+                startPrivateScreenRenderer(ch, true);
+              }
+            };
+
+            const isLikelyHls =
+              streamUrl.includes(".m3u8") ||
+              streamUrl.includes("corsproxy.io") ||
+              streamUrl.includes("allorigins.win") ||
+              streamUrl.includes("codetabs.com") ||
+              !rawUrl.match(/\.(mp4|webm|ogg|mkv|mov)(\?|$)/i);
+
+            if (window.Hls && Hls.isSupported() && isLikelyHls) {
+              const useProxyLoader = attemptIdx >= (rawUrl.startsWith("http://") ? 2 : 1);
+              const activeProxyFn = useProxyLoader
+                ? CORS_PROXIES[(attemptIdx - (rawUrl.startsWith("http://") ? 2 : 1)) % CORS_PROXIES.length]
+                : null;
+
+              const hls = new Hls({
+                enableWorker: true,
+                lowLatencyMode: true,
+                manifestLoadingMaxRetry: 1,
+                levelLoadingMaxRetry: 1,
+                fragLoadingMaxRetry: 1,
+                xhrSetup: function (xhr, reqUrl) {
+                  xhr.withCredentials = false;
+                  if (
+                    activeProxyFn &&
+                    !reqUrl.includes("corsproxy.io") &&
+                    !reqUrl.includes("allorigins.win") &&
+                    !reqUrl.includes("codetabs.com")
+                  ) {
+                    xhr.open("GET", activeProxyFn(reqUrl), true);
+                  }
+                }
+              });
+
+              state.hlsInstance = hls;
+              hls.loadSource(streamUrl);
+              hls.attachMedia(video);
+
+              hls.on(Hls.Events.MANIFEST_PARSED, () => {
+                clearTimeout(streamTimeout);
+                streamResolved = true;
+                if (loader) loader.classList.add("hidden");
+                video.play().catch(() => {
+                  video.muted = true;
+                  video.play().catch(() => {});
+                });
+              });
+
+              hls.on(Hls.Events.ERROR, (event, data) => {
+                if (data.fatal) {
+                  tryNextFallback();
+                }
+              });
+            } else {
+              video.src = streamUrl;
+              video.onloadeddata = () => {
+                clearTimeout(streamTimeout);
+                streamResolved = true;
+                if (loader) loader.classList.add("hidden");
+              };
+              video.onerror = () => {
+                tryNextFallback();
+              };
+              video.play().catch(() => {
+                video.muted = true;
+                video.play().catch(() => {});
+              });
+            }
+          };
+
+          startStreamAttempt(candidateUrls[0]);
+        }
+      }
+
+      renderChannelList();
+    }
+
+    function playFirstChannel() {
+      const channels = getOrderedChannels();
+      if (channels.length > 0) {
+        playChannel(channels[0].id);
+      }
+    }
+
+    function nextChannel() {
+      const channels = getOrderedChannels();
+      if (!channels.length) return;
+      const idx = channels.findIndex((c) => c.id === state.currentChannelId);
+      const nextIdx = idx === -1 ? 0 : (idx + 1) % channels.length;
+      playChannel(channels[nextIdx].id);
+    }
+
+    function prevChannel() {
+      const channels = getOrderedChannels();
+      if (!channels.length) return;
+      const idx = channels.findIndex((c) => c.id === state.currentChannelId);
+      const prevIdx = idx <= 0 ? channels.length - 1 : idx - 1;
+      playChannel(channels[prevIdx].id);
+    }
+
+    function togglePlayPause() {
+      const channels = getOrderedChannels();
+      const ch = channels.find((c) => c.id === state.currentChannelId);
+      const video = document.getElementById("video-player");
+
+      if (ch && ch.mediaType === "welcome-anim") {
+        const nextPaused = !isCurrentChannelPaused;
+        updatePlayPauseButtonUI(nextPaused);
+        if (nextPaused) stopWelcomeAnimationAndMusic();
+        else startWelcomeChannelExperience();
+        return;
+      }
+
+      if (ch && ch.mediaType === "clock") {
+        const nextPaused = !isCurrentChannelPaused;
+        updatePlayPauseButtonUI(nextPaused);
+        if (nextPaused && liveClockInterval) {
+          clearInterval(liveClockInterval);
+          liveClockInterval = null;
+        } else if (!nextPaused) {
+          updateLiveClockDisplay();
+          liveClockInterval = setInterval(updateLiveClockDisplay, 1000);
+        }
+        return;
+      }
+
+      if (ch && ch.mediaType === "coming-soon") {
+        const nextPaused = !isCurrentChannelPaused;
+        updatePlayPauseButtonUI(nextPaused);
+        const screen = document.getElementById("coming-soon-channel-screen");
+        if (screen) {
+          screen.querySelectorAll("*").forEach((el) => {
+            el.style.animationPlayState = nextPaused ? "paused" : "running";
+          });
+        }
+        return;
+      }
+
+      const nextPaused = !isCurrentChannelPaused;
+      updatePlayPauseButtonUI(nextPaused);
+      if (video && video.src) {
+        if (nextPaused) video.pause();
+        else video.play().catch(() => {});
+      }
+    }
+
+    function toggleMute() {
+      const video = document.getElementById("video-player");
+      const btn = document.getElementById("mute-btn");
+      if (!video) return;
+      video.muted = !video.muted;
+      if (btn) {
+        btn.innerHTML = video.muted
+          ? `<i data-lucide="volume-x" class="w-4 h-4 text-red-400"></i>`
+          : `<i data-lucide="volume-2" class="w-4 h-4"></i>`;
+        if (window.lucide) lucide.createIcons();
+      }
+    }
+
+    function toggleTheaterMode() {
+      document.body.classList.toggle("theater-active");
+    }
+
+    // Expands GPKbox's own private container (never invokes iPhone Safari's native video player)
+    function togglePrivateFullscreen() {
+      const container = document.getElementById("player-container");
+      if (!container) return;
+      if (container.requestFullscreen && !document.fullscreenElement) {
+        container.requestFullscreen().catch(() => {
+          container.classList.toggle("fixed");
+          container.classList.toggle("inset-0");
+          container.classList.toggle("z-50");
+          container.classList.toggle("h-screen");
+        });
+      } else if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      } else {
+        container.classList.toggle("fixed");
+        container.classList.toggle("inset-0");
+        container.classList.toggle("z-50");
+        container.classList.toggle("h-screen");
+      }
+    }
+
+    function safeSetJSON(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch (e) {}
+    }
+
+    // Top #1 Animated Bilingual Welcome Channel
+    const WELCOME_PHOTO_CHANNEL = {
+      id: "default_welcome_photo_gpkbox",
+      name: "Welcome to GPKbox (EN / کوردی)",
+      group: "GPK LIVE",
+      logo: "https://placehold.co/96x96/0f172a/38bdf8?text=GPK",
+      url: "welcome-anim://gpkbox",
+      mediaType: "welcome-anim"
+    };
+
+    // Top #2 Live Time, Date & Year Channel
+    const CLOCK_DATE_CHANNEL = {
+      id: "default_clock_date_gpkbox",
+      name: "GPKbox Time, Date & Year",
+      group: "GPK LIVE",
+      logo: "https://placehold.co/96x96/0f172a/fbbf24?text=TIME",
+      url: "clock://gpkbox",
+      mediaType: "clock"
+    };
+
+    // Top #3 Modern Animated Coming Soon / Runner Channel
+    const COMING_SOON_CHANNEL = {
+      id: "default_coming_soon_gpkbox",
+      name: "GPKbox Coming Soon...",
+      group: "GPK LIVE",
+      logo: "https://placehold.co/96x96/0f172a/a855f7?text=SOON",
+      url: "coming-soon://gpkbox",
+      mediaType: "coming-soon"
+    };
+
+    const BUILTIN_TOP_CHANNELS = [
+      WELCOME_PHOTO_CHANNEL,
+      CLOCK_DATE_CHANNEL,
+      COMING_SOON_CHANNEL
+    ];
+
+    const FALLBACK_SAMPLE_CHANNELS = [
+      {
+        id: "sample_rudaw_hd",
+        name: "Rudaw HD",
+        group: "Kurdish",
+        logo: "https://placehold.co/64x64/1e293b/38bdf8?text=RUD",
+        url: "https://svs.itworkscdn.net/rudawlive/rudawlive.smil/playlist.m3u8",
+        mediaType: "stream"
+      },
+      {
+        id: "sample_k24_hd",
+        name: "Kurdistan 24 HD",
+        group: "Kurdish",
+        logo: "https://placehold.co/64x64/1e293b/f59e0b?text=K24",
+        url: "https://ksd24.akamaized.net/hls/live/2003084/k24/master.m3u8",
+        mediaType: "stream"
+      },
+      {
+        id: "sample_aljazeera_en",
+        name: "Al Jazeera English",
+        group: "News",
+        logo: "https://placehold.co/64x64/1e293b/10b981?text=AJE",
+        url: "https://live-hls-web-aje.getaj.net/AJE/index.m3u8",
+        mediaType: "stream"
+      },
+      {
+        id: "sample_france24_en",
+        name: "France 24 English",
+        group: "News",
+        logo: "https://placehold.co/64x64/1e293b/60a5fa?text=F24",
+        url: "https://static.france24.com/live/F24_EN_LO_HLS/live_web.m3u8",
+        mediaType: "stream"
+      }
+    ];
+
+    const DEFAULT_PLAYLISTS = [
+      {
+        id: "default_freetv",
+        name: "Free-TV Global Playlist",
+        type: "url",
+        url: "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8"
+      },
+      {
+        id: "default_kurdish",
+        name: "Kurdish & Iraq IPTV",
+        type: "url",
+        url: "https://iptv-org.github.io/iptv/countries/iq.m3u"
+      }
+    ];
+
+    const savedCustom = safeGetJSON(STORAGE_KEYS.CUSTOM_CHANNELS, []).filter(
+      (c) => !BUILTIN_TOP_CHANNELS.some((b) => b.id === c.id)
+    );
+    const savedTopIds = safeGetJSON(STORAGE_KEYS.TOP_ORDER, []);
+    const mergedTopIds = [
+      ...BUILTIN_TOP_CHANNELS.map((c) => c.id),
+      ...savedTopIds.filter((id) => !BUILTIN_TOP_CHANNELS.some((b) => b.id === id))
+    ];
+
+    const state = {
+      lang: localStorage.getItem(STORAGE_KEYS.LANG) || "en",
       theme: localStorage.getItem(STORAGE_KEYS.THEME) || "blue",
-      adminUnlocked: false,
-      adminPin: localStorage.getItem(STORAGE_KEYS.ADMIN_PIN) || "1234",
-      playlists: safeGetJSON(STORAGE_KEYS.PLAYLISTS, [
-        { id: "default_freetv", name: "Free-TV Global Playlist", type: "url", url: DEFAULT_PLAYLIST_URL }
-      ]),
+      playlists: safeGetJSON(STORAGE_KEYS.PLAYLISTS, DEFAULT_PLAYLISTS),
       activePlaylistId: localStorage.getItem(STORAGE_KEYS.ACTIVE_PLAYLIST) || "default_freetv",
       baseChannels: [],
-      customChannels: [
-        WELCOME_PHOTO_CHANNEL,
-        CLOCK_DATE_CHANNEL,
-        COMING_SOON_CHANNEL,
-        ...safeGetJSON(STORAGE_KEYS.CUSTOM_CHANNELS, []).filter(
-          (c) => c && c.name && c.name.trim().toUpperCase() !== "TEST TV" && c.id !== "default_yt_6YGWkFWHaSM" && c.id !== WELCOME_PHOTO_CHANNEL.id && c.id !== CLOCK_DATE_CHANNEL.id && c.id !== COMING_SOON_CHANNEL.id && c.mediaType !== "youtube-loop"
-        )
-      ],
-      topOrderIds: [
-        WELCOME_PHOTO_CHANNEL.id,
-        CLOCK_DATE_CHANNEL.id,
-        COMING_SOON_CHANNEL.id,
-        ...safeGetJSON(STORAGE_KEYS.TOP_ORDER, []).filter((id) => id !== "default_yt_6YGWkFWHaSM" && id !== WELCOME_PHOTO_CHANNEL.id && id !== CLOCK_DATE_CHANNEL.id && id !== COMING_SOON_CHANNEL.id)
-      ],
+      customChannels: [...BUILTIN_TOP_CHANNELS, ...savedCustom],
+      topOrderIds: mergedTopIds,
       pinnedIds: safeGetJSON(STORAGE_KEYS.PINNED, []),
       favoriteIds: safeGetJSON(STORAGE_KEYS.FAVORITES, []),
       deletedIds: safeGetJSON(STORAGE_KEYS.DELETED, []),
       filterTab: "all",
-      categoryFilter: "ALL",
+      selectedCategory: "ALL",
       searchQuery: "",
       currentChannelId: null,
       hlsInstance: null,
+      adminPin: localStorage.getItem(STORAGE_KEYS.ADMIN_PIN) || "1234",
+      adminUnlocked: false,
       numberZapBuffer: "",
       numberZapTimer: null
+    };
+
+    // =========================================================================
+    // 2. TRANSLATIONS (ENGLISH & KURDISH BADINI) & THEME ENGINE
+    // =========================================================================
+    const TRANSLATIONS = {
+      en: {
+        settings: "Settings",
+        searchPlaceholder: "Search channels or categories...",
+        tabAll: "All",
+        tabFavorites: "Favorites",
+        tabPinned: "Pinned",
+        restore: "Restore",
+        allCategories: "All Categories",
+        connectingStream: "Connecting to live stream...",
+        welcomeTitle: "GPK BOX SMART TV",
+        welcomeSubtitle: "Select any channel from the list to start watching live TV, or open Settings to add your M3U URL or file.",
+        playFirst: "Watch Channel #1",
+        managePlaylists: "Playlists & Settings",
+        live: "LIVE",
+        chZapLabel: "CH ZAP",
+        noChannelSelected: "No Channel Playing",
+        settingsTitle: "GPK BOX SMART Settings",
+        settingsSubtitle: "Manage Playlists, Language & Theme",
+        selectLanguage: "Language / زمان",
+        selectTheme: "Color Theme",
+        randomThemeBtn: "Random Theme",
+        addPlaylistTitle: "Admin Upload (M3U / Video / Photo)",
+        lockAdmin: "Lock",
+        adminOnlyTitle: "Admin Access Only",
+        adminOnlyDesc: "Enter Admin PIN to upload M3U links, files, or 24/7 loop channels (Default PIN: 1234)",
+        unlockBtn: "Unlock",
+        liveTopBroadcastTitle: "Live for All Users",
+        liveTopBroadcastDesc: "Every channel, video, or M3U playlist you add is automatically synced and displayed for all users immediately.",
+        changePinLabel: "Change Admin PIN:",
+        savePinBtn: "Save PIN",
+        playlistNamePlaceholder: "Playlist Name (e.g., Kurdish TV, Sports)",
+        saveAndOpen: "Save & Open",
+        orUploadFile: "OR UPLOAD M3U FILE",
+        chooseM3uFile: "Choose .m3u or .m3u8 file from Phone / TV",
+        fileSavedLocally: "Automatically saved to your device storage",
+        orUploadPhoto: "OR ADD PHOTO / 24/7 LOOP VIDEO CHANNEL",
+        photoChannelPlaceholder: "Channel Name (e.g., GPK LIVE TV)",
+        choosePhotoChannel: "Upload Video (.mp4, .mov) or Photo as 24/7 Live Channel",
+        photoChannelHint: "Video loops 24/7 automatically without stopping",
+        savedPlaylists: "Saved Playlists",
+        loadPlaylistBtn: "Open",
+        deletePlaylistBtn: "Delete",
+        noChannelsFound: "No channels match your filter.",
+        moveTopTitle: "Move to Top",
+        pinTitle: "Pin Channel",
+        favTitle: "Favorite",
+        delTitle: "Hide Channel",
+        toastUnlocked: "Admin Upload Unlocked",
+        toastWrongPin: "Incorrect Admin PIN",
+        toastPinUpdated: "Admin PIN Updated",
+        toastPlaylistSaved: "Playlist Saved & Loaded",
+        toastMediaAdded: "24/7 Channel Added to Top",
+        toastMovedTop: "Moved to Top",
+        toastRestored: "Deleted Channels Restored"
+      },
+      ku: {
+        settings: "ڕێکخستن",
+        searchPlaceholder: "لێگەریان ل کەنالان یان جۆران...",
+        tabAll: "هەمی",
+        tabFavorites: "دلخواز",
+        tabPinned: "هەلاویستی",
+        restore: "ڤەگەڕاندن",
+        allCategories: "هەمی جۆر",
+        connectingStream: "گرێدان ب پەخشێ زیندی...",
+        welcomeTitle: "GPK BOX SMART TV",
+        welcomeSubtitle: "هەر کەنالەکێ ژ لیستێ هەلبژێرە بۆ تەماشەکرنێ، یان ڕێکخستنان ڤەکە بۆ زێدەکرنا لینکێ M3U.",
+        playFirst: "تەماشەکرنا کەنالێ #1",
+        managePlaylists: "لیست و ڕێکخستن",
+        live: "زیندی",
+        chZapLabel: "کەنال",
+        noChannelSelected: "چ کەنال نەهاتینە هەلبژارتن",
+        settingsTitle: "ڕێکخستنێن GPK BOX SMART",
+        settingsSubtitle: "ڕێڤەبرنا لیستان، زمان و ڕەنگان",
+        selectLanguage: "زمان / Language",
+        selectTheme: "ڕەنگێ بەرنامەی",
+        randomThemeBtn: "ڕەنگەکێ هەڕەمەکی",
+        addPlaylistTitle: "بارکرنا ئەدمین (M3U / ڤیدیۆ / وێنە)",
+        lockAdmin: "قفلکرن",
+        adminOnlyTitle: "بتنێ بۆ ئەدمینی",
+        adminOnlyDesc: "کۆدێ ئەدمینی بنڤیسە بۆ زێدەکرنا کەنالان (کۆدێ بنەڕەتی: 1234)",
+        unlockBtn: "ڤەکرن",
+        liveTopBroadcastTitle: "زیندی بۆ هەمی بکارهێنەران",
+        liveTopBroadcastDesc: "هەر کەنالەکێ یان فایلەکێ تو زێدە بکەی دێ ئێکسەر ل سەرێ لیستێ دیار بیت.",
+        changePinLabel: "گوهۆڕینا کۆدێ ئەدمینی:",
+        savePinBtn: "پاشکەفتکرن",
+        playlistNamePlaceholder: "ناڤێ لیستێ (بۆ نموونە: کەنالێن کوردی)",
+        saveAndOpen: "پاشکەفتکرن و ڤەکرن",
+        orUploadFile: "یان بارکرنا فایلێ M3U",
+        chooseM3uFile: "فایلێ .m3u یان .m3u8 ژ مۆبایلێ هەلبژێرە",
+        fileSavedLocally: "ب شێوەیەکێ ئۆتۆماتیکی دێ هێتە پاشکەفتکرن",
+        orUploadPhoto: "یان زێدەکرنا ڤیدیۆ / وێنە وەک کەنالێ ٢٤ دەمژمێری",
+        photoChannelPlaceholder: "ناڤێ کەنالی (بۆ نموونە: GPK LIVE TV)",
+        choosePhotoChannel: "ڤیدیۆ (.mp4) یان وێنەی بار بکە وەک کەنالێ زیندی",
+        photoChannelHint: "ڤیدیۆ دێ ب بەردەوامی ٢٤ دەمژمێران لێدەت",
+        savedPlaylists: "لیستێن پاشکەفتکری",
+        loadPlaylistBtn: "ڤەکرن",
+        deletePlaylistBtn: "ژێبرن",
+        noChannelsFound: "چ کەنال نەهاتنە دیتن.",
+        moveTopTitle: "ئینانە سەری",
+        pinTitle: "هەلاویستن",
+        favTitle: "دلخواز",
+        delTitle: "ڤەشارتن",
+        toastUnlocked: "بەشێ ئەدمینی هاتە ڤەکرن",
+        toastWrongPin: "کۆدێ ئەدمینی خەلەتە",
+        toastPinUpdated: "کۆدێ ئەدمینی هاتە گوهۆڕین",
+        toastPlaylistSaved: "لیست هاتە پاشکەفتکرن",
+        toastMediaAdded: "کەنال هاتە زێدەکرن ل سەری",
+        toastMovedTop: "هاتە ئینان ل سەری",
+        toastRestored: "کەنالێن ژێبری هاتنە ڤەگەڕاندن"
+      }
     };
 
     function t(key) {
@@ -1372,7 +1882,7 @@
       const container = document.getElementById("toast-container");
       if (!container) return;
       const el = document.createElement("div");
-      el.className = "bg-slate-900/95 border border-slate-700 text-white px-4 py-2.5 rounded-xl shadow-2xl text-xs sm:text-sm font-bold text-center backdrop-blur-md transition-all duration-300";
+      el.className = "bg-slate-900/95 border accent-border text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl shadow-2xl text-center backdrop-blur-md transition-opacity duration-300";
       el.textContent = msg;
       container.appendChild(el);
       setTimeout(() => {
@@ -1381,193 +1891,204 @@
       }, 2400);
     }
 
-    function applyTranslations() {
-      document.documentElement.lang = state.lang;
-      document.documentElement.dir = state.lang === "ku" ? "rtl" : "ltr";
-
-      const badge = document.getElementById("lang-badge-text");
-      if (badge) badge.textContent = state.lang === "en" ? "کوردی" : "English";
-
-      document.querySelectorAll("[data-i18n]").forEach((el) => {
-        const key = el.getAttribute("data-i18n");
-        if (key) el.textContent = t(key);
-      });
-
-      document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
-        const key = el.getAttribute("data-i18n-placeholder");
-        if (key) el.placeholder = t(key);
-      });
-
-      const btnEn = document.getElementById("lang-btn-en");
-      const btnKu = document.getElementById("lang-btn-ku");
-      if (btnEn && btnKu) {
-        btnEn.className = `tv-focusable p-3.5 rounded-xl border-2 text-start flex items-center justify-between transition-all ${
-          state.lang === "en" ? "accent-border bg-slate-800" : "border-slate-700 bg-slate-900/60"
-        }`;
-        btnKu.className = `tv-focusable p-3.5 rounded-xl border-2 text-start flex items-center justify-between transition-all ${
-          state.lang === "ku" ? "accent-border bg-slate-800" : "border-slate-700 bg-slate-900/60"
-        }`;
-      }
-    }
-
-    function setLanguage(lang) {
-      state.lang = lang;
-      localStorage.setItem(STORAGE_KEYS.LANGUAGE, lang);
-      applyTranslations();
-      renderCategoryOptions();
-      renderChannelList();
-      renderSavedPlaylists();
-    }
-
-    function toggleLanguage() {
-      setLanguage(state.lang === "en" ? "ku" : "en");
-    }
-
     function setTheme(themeName) {
-      state.theme = themeName;
-      document.body.setAttribute("data-theme", themeName);
-      localStorage.setItem(STORAGE_KEYS.THEME, themeName);
+      state.theme = themeName || "blue";
+      document.body.setAttribute("data-theme", state.theme);
+      localStorage.setItem(STORAGE_KEYS.THEME, state.theme);
+
       document.querySelectorAll("[data-theme-btn]").forEach((btn) => {
-        if (btn.getAttribute("data-theme-btn") === themeName) {
-          btn.classList.add("accent-border");
-          btn.classList.remove("border-transparent");
+        if (btn.getAttribute("data-theme-btn") === state.theme) {
+          btn.classList.add("accent-border", "bg-slate-700");
         } else {
-          btn.classList.remove("accent-border");
-          btn.classList.add("border-transparent");
+          btn.classList.remove("accent-border", "bg-slate-700");
         }
       });
     }
 
     function setRandomTheme() {
       const themes = ["blue", "emerald", "purple", "gold", "crimson", "cyan", "rose", "orange", "teal", "indigo"];
-      const candidates = themes.filter((th) => th !== state.theme);
-      const next = candidates[Math.floor(Math.random() * candidates.length)];
-      setTheme(next);
+      const other = themes.filter((th) => th !== state.theme);
+      const chosen = other[Math.floor(Math.random() * other.length)];
+      setTheme(chosen);
+    }
+
+    function setLanguage(lang) {
+      state.lang = lang === "ku" ? "ku" : "en";
+      localStorage.setItem(STORAGE_KEYS.LANG, state.lang);
+      document.documentElement.lang = state.lang;
+      document.documentElement.dir = state.lang === "ku" ? "rtl" : "ltr";
+      applyTranslations();
+      renderCategoryOptions();
+      renderChannelList();
+    }
+
+    function toggleLanguage() {
+      setLanguage(state.lang === "en" ? "ku" : "en");
+    }
+
+    function applyTranslations() {
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        const key = el.getAttribute("data-i18n");
+        if (key) el.textContent = t(key);
+      });
+      document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+        const key = el.getAttribute("data-i18n-placeholder");
+        if (key) el.setAttribute("placeholder", t(key));
+      });
+
+      const badge = document.getElementById("lang-badge-text");
+      if (badge) badge.textContent = state.lang === "en" ? "کوردی" : "English";
+
+      const enBtn = document.getElementById("lang-btn-en");
+      const kuBtn = document.getElementById("lang-btn-ku");
+      if (enBtn && kuBtn) {
+        if (state.lang === "en") {
+          enBtn.classList.add("accent-border", "bg-slate-800");
+          enBtn.classList.remove("border-slate-700", "bg-slate-800/40");
+          kuBtn.classList.remove("accent-border", "bg-slate-800");
+          kuBtn.classList.add("border-slate-700", "bg-slate-800/40");
+        } else {
+          kuBtn.classList.add("accent-border", "bg-slate-800");
+          kuBtn.classList.remove("border-slate-700", "bg-slate-800/40");
+          enBtn.classList.remove("accent-border", "bg-slate-800");
+          enBtn.classList.add("border-slate-700", "bg-slate-800/40");
+        }
+      }
     }
 
     // =========================================================================
-    // 3. CHANNEL ORDERING, FILTERING, PINNING, FAVORITES & DELETION
+    // 3. CHANNEL ORDERING, FILTERING & SIDEBAR GUIDE RENDERING
     // =========================================================================
     function getOrderedChannels() {
-      const combined = [...state.customChannels, ...state.baseChannels];
-      const uniqueMap = new Map();
-      combined.forEach((ch) => {
-        if (ch && ch.id && !uniqueMap.has(ch.id)) {
-          uniqueMap.set(ch.id, { ...ch });
-        }
+      const deletedSet = new Set(state.deletedIds);
+      const pinnedSet = new Set(state.pinnedIds);
+      const favSet = new Set(state.favoriteIds);
+
+      const allCombined = [...state.customChannels, ...state.baseChannels].filter(
+        (ch) => !deletedSet.has(ch.id)
+      );
+
+      const byId = new Map();
+      allCombined.forEach((ch) => {
+        if (!byId.has(ch.id)) byId.set(ch.id, ch);
       });
 
-      const active = Array.from(uniqueMap.values()).filter((ch) => !state.deletedIds.includes(ch.id));
+      const ordered = [];
+      const seen = new Set();
 
-      const topList = [];
-      const restList = [];
+      // 1. Explicit Top Order (starts with #1 Welcome, #2 Time/Date, #3 Coming Soon)
       state.topOrderIds.forEach((id) => {
-        const found = active.find((c) => c.id === id);
-        if (found) topList.push(found);
-      });
-      active.forEach((ch) => {
-        if (!topList.some((tCh) => tCh.id === ch.id)) {
-          restList.push(ch);
+        if (byId.has(id) && !seen.has(id)) {
+          ordered.push(byId.get(id));
+          seen.add(id);
         }
       });
 
-      const pinned = [];
-      const unpinned = [];
-      [...topList, ...restList].forEach((ch) => {
-        if (state.pinnedIds.includes(ch.id)) pinned.push(ch);
-        else unpinned.push(ch);
+      // 2. User-Pinned Channels
+      state.pinnedIds.forEach((id) => {
+        if (byId.has(id) && !seen.has(id)) {
+          ordered.push(byId.get(id));
+          seen.add(id);
+        }
       });
 
-      return [...pinned, ...unpinned].map((ch, idx) => ({
+      // 3. Remaining Channels
+      byId.forEach((ch, id) => {
+        if (!seen.has(id)) {
+          ordered.push(ch);
+          seen.add(id);
+        }
+      });
+
+      return ordered.map((ch, idx) => ({
         ...ch,
-        displayNumber: idx + 1
+        displayNumber: idx + 1,
+        isPinned: pinnedSet.has(ch.id),
+        isFavorite: favSet.has(ch.id),
+        isBuiltInTop: BUILTIN_TOP_CHANNELS.some((b) => b.id === ch.id)
       }));
     }
 
     function setFilterTab(tab) {
       state.filterTab = tab;
-      ["all", "favorites", "pinned"].forEach((key) => {
-        const btn = document.getElementById(`tab-${key}`);
+      ["all", "favorites", "pinned"].forEach((name) => {
+        const btn = document.getElementById(`tab-${name}`);
         if (!btn) return;
-        if (key === tab) {
-          btn.className = "tv-focusable py-2 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 accent-bg text-white";
+        if (name === tab) {
+          btn.classList.add("accent-bg", "text-white");
+          btn.classList.remove("bg-slate-800", "text-slate-300");
         } else {
-          btn.className = "tv-focusable py-2 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 bg-slate-800 text-slate-300 hover:bg-slate-700";
+          btn.classList.remove("accent-bg", "text-white");
+          btn.classList.add("bg-slate-800", "text-slate-300");
         }
       });
       renderChannelList();
     }
 
     function setCategoryFilter(cat) {
-      state.categoryFilter = cat || "ALL";
+      state.selectedCategory = cat || "ALL";
       renderChannelList();
     }
 
     function renderCategoryOptions() {
       const select = document.getElementById("category-select");
       if (!select) return;
-      const allCh = getOrderedChannels();
-      const cats = Array.from(new Set(allCh.map((c) => (c.group || "General").trim()).filter(Boolean))).sort();
-      const prevVal = state.categoryFilter;
+      const channels = getOrderedChannels();
+      const cats = Array.from(new Set(channels.map((c) => c.group || "General"))).sort();
 
-      select.innerHTML = `<option value="ALL">${t("allCategories")}</option>`;
+      select.innerHTML = `<option value="ALL">${t("allCategories")} (${channels.length})</option>`;
       cats.forEach((cat) => {
         const opt = document.createElement("option");
         opt.value = cat;
         opt.textContent = cat;
+        if (cat === state.selectedCategory) opt.selected = true;
         select.appendChild(opt);
       });
-
-      if (cats.includes(prevVal)) {
-        select.value = prevVal;
-      } else {
-        state.categoryFilter = "ALL";
-        select.value = "ALL";
-      }
     }
 
-    function moveChannelToTop(channelId) {
-      state.topOrderIds = [channelId, ...state.topOrderIds.filter((id) => id !== channelId)];
+    function moveChannelToTop(id, event) {
+      if (event) event.stopPropagation();
+      const builtInIds = BUILTIN_TOP_CHANNELS.map((c) => c.id);
+      const rest = state.topOrderIds.filter((x) => x !== id && !builtInIds.includes(x));
+      state.topOrderIds = builtInIds.includes(id)
+        ? [id, ...builtInIds.filter((x) => x !== id), ...rest]
+        : [...builtInIds, id, ...rest];
       safeSetJSON(STORAGE_KEYS.TOP_ORDER, state.topOrderIds);
       renderChannelList();
       showToast(t("toastMovedTop"));
     }
 
-    function togglePinChannel(channelId) {
-      if (state.pinnedIds.includes(channelId)) {
-        state.pinnedIds = state.pinnedIds.filter((id) => id !== channelId);
-        showToast(t("toastUnpinned"));
+    function togglePinChannel(id, event) {
+      if (event) event.stopPropagation();
+      if (state.pinnedIds.includes(id)) {
+        state.pinnedIds = state.pinnedIds.filter((x) => x !== id);
       } else {
-        state.pinnedIds.push(channelId);
-        showToast(t("toastPinned"));
+        state.pinnedIds = [id, ...state.pinnedIds];
       }
       safeSetJSON(STORAGE_KEYS.PINNED, state.pinnedIds);
       renderChannelList();
     }
 
-    function toggleFavoriteChannel(channelId) {
-      if (state.favoriteIds.includes(channelId)) {
-        state.favoriteIds = state.favoriteIds.filter((id) => id !== channelId);
-        showToast(t("toastFavRemoved"));
+    function toggleFavoriteChannel(id, event) {
+      if (event) event.stopPropagation();
+      if (state.favoriteIds.includes(id)) {
+        state.favoriteIds = state.favoriteIds.filter((x) => x !== id);
       } else {
-        state.favoriteIds.push(channelId);
-        showToast(t("toastFavAdded"));
+        state.favoriteIds = [id, ...state.favoriteIds];
       }
       safeSetJSON(STORAGE_KEYS.FAVORITES, state.favoriteIds);
       renderChannelList();
     }
 
-    function deleteChannel(channelId) {
-      if (!state.deletedIds.includes(channelId)) {
-        state.deletedIds.push(channelId);
+    function deleteChannel(id, event) {
+      if (event) event.stopPropagation();
+      if (BUILTIN_TOP_CHANNELS.some((b) => b.id === id)) return;
+      if (!state.deletedIds.includes(id)) {
+        state.deletedIds.push(id);
         safeSetJSON(STORAGE_KEYS.DELETED, state.deletedIds);
-      }
-      if (state.currentChannelId === channelId) {
-        playFirstChannel();
       }
       renderCategoryOptions();
       renderChannelList();
-      showToast(t("toastDeleted"));
     }
 
     function restoreDeletedChannels() {
@@ -1582,90 +2103,149 @@
       const container = document.getElementById("channel-list");
       if (!container) return;
 
-      const ordered = getOrderedChannels();
+      const allChannels = getOrderedChannels();
+
       const countAll = document.getElementById("count-all");
       const countFav = document.getElementById("count-favorites");
       const countPin = document.getElementById("count-pinned");
       const restoreBtn = document.getElementById("restore-deleted-btn");
 
-      if (countAll) countAll.textContent = `(${ordered.length})`;
-      if (countFav) countFav.textContent = `(${ordered.filter((c) => state.favoriteIds.includes(c.id)).length})`;
-      if (countPin) countPin.textContent = `(${ordered.filter((c) => state.pinnedIds.includes(c.id)).length})`;
+      if (countAll) countAll.textContent = `(${allChannels.length})`;
+      if (countFav) countFav.textContent = `(${allChannels.filter((c) => c.isFavorite).length})`;
+      if (countPin) countPin.textContent = `(${allChannels.filter((c) => c.isPinned).length})`;
       if (restoreBtn) {
         if (state.deletedIds.length > 0) restoreBtn.classList.remove("hidden");
         else restoreBtn.classList.add("hidden");
       }
 
-      const q = (state.searchQuery || "").trim().toLowerCase();
-      const filtered = ordered.filter((ch) => {
-        if (state.filterTab === "favorites" && !state.favoriteIds.includes(ch.id)) return false;
-        if (state.filterTab === "pinned" && !state.pinnedIds.includes(ch.id)) return false;
-        if (state.categoryFilter !== "ALL" && (ch.group || "General") !== state.categoryFilter) return false;
+      const q = state.searchQuery.trim().toLowerCase();
+      const filtered = allChannels.filter((ch) => {
+        if (state.filterTab === "favorites" && !ch.isFavorite) return false;
+        if (state.filterTab === "pinned" && !ch.isPinned) return false;
+        if (state.selectedCategory !== "ALL" && (ch.group || "General") !== state.selectedCategory) return false;
         if (q) {
-          const nameMatch = (ch.name || "").toLowerCase().includes(q);
-          const groupMatch = (ch.group || "").toLowerCase().includes(q);
-          const numMatch = String(ch.displayNumber) === q;
-          if (!nameMatch && !groupMatch && !numMatch) return false;
+          const hay = `${ch.name} ${ch.group || ""} ${ch.displayNumber}`.toLowerCase();
+          if (!hay.includes(q)) return false;
         }
         return true;
       });
 
-      container.innerHTML = "";
       if (!filtered.length) {
-        container.innerHTML = `<div class="p-8 text-center text-sm text-slate-400">${t("noChannelsFound")}</div>`;
-        if (window.lucide) lucide.createIcons();
+        container.innerHTML = `<div class="text-center py-10 text-slate-400 text-sm">${t("noChannelsFound")}</div>`;
         return;
       }
 
+      container.innerHTML = "";
       filtered.forEach((ch) => {
-        const isPlaying = ch.id === state.currentChannelId;
-        const isFav = state.favoriteIds.includes(ch.id);
-        const isPin = state.pinnedIds.includes(ch.id);
+        const isActive = ch.id === state.currentChannelId;
+        const card = document.createElement("div");
+        card.tabIndex = 0;
+        card.setAttribute("role", "button");
+        card.onclick = () => playChannel(ch.id);
+        card.onkeydown = (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            playChannel(ch.id);
+          }
+        };
 
-        const item = document.createElement("div");
-        item.className = `tv-focusable rounded-2xl p-2.5 border flex items-center gap-3 cursor-pointer ${
-          isPlaying
-            ? "bg-slate-800 accent-border shadow-lg"
+        card.className = `tv-focusable group rounded-xl p-2.5 border flex items-center justify-between gap-2.5 cursor-pointer ${
+          isActive
+            ? "bg-slate-800/95 accent-border shadow-lg"
             : "bg-slate-800/45 hover:bg-slate-800/80 border-slate-800"
         }`;
-        item.onclick = () => playChannel(ch.id);
 
-        item.innerHTML = `
-          <span class="w-8 text-center text-xs font-extrabold ${isPlaying ? "accent-text" : "text-slate-400"} shrink-0">#${ch.displayNumber}</span>
-          <img
-            src="${ch.logo || "https://placehold.co/48x48/1e293b/94a3b8?text=TV"}"
-            onerror="this.src='https://placehold.co/48x48/1e293b/94a3b8?text=TV'"
-            alt="${ch.name}"
-            class="w-10 h-10 rounded-xl object-cover bg-slate-900 border border-slate-700 shrink-0"
-          />
-          <div class="min-w-0 flex-1">
-            <div class="text-sm font-bold text-white truncate">${ch.name}</div>
-            <div class="text-[11px] text-slate-400 truncate">${ch.group || "Live TV"}</div>
+        card.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0 flex-1">
+            <span class="text-xs font-extrabold px-2 py-1 rounded-lg ${
+              isActive ? "accent-bg text-white" : "bg-slate-900 text-slate-300"
+            } shrink-0">#${ch.displayNumber}</span>
+            <img
+              src="${ch.logo}"
+              onerror="this.src='https://placehold.co/48x48/1e293b/94a3b8?text=TV'"
+              alt=""
+              class="w-9 h-9 rounded-lg object-contain bg-slate-900 p-1 border border-slate-700/70 shrink-0"
+            />
+            <div class="min-w-0 flex-1">
+              <div class="text-xs sm:text-sm font-bold text-white truncate flex items-center gap-1.5">
+                <span class="truncate">${ch.name}</span>
+                ${ch.isPinned ? '<span class="text-amber-400 text-[10px]">📌</span>' : ""}
+              </div>
+              <div class="text-[11px] text-slate-400 truncate">${ch.group || "Live TV"}</div>
+            </div>
           </div>
-          <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
-            <button onclick="moveChannelToTop('${ch.id}')" title="${t("moveTop")}" class="p-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-700 text-slate-300">
-              <i data-lucide="arrow-up-to-line" class="w-3.5 h-3.5"></i>
-            </button>
-            <button onclick="togglePinChannel('${ch.id}')" title="${isPin ? t("unpinChannel") : t("pinChannel")}" class="p-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-700 ${isPin ? "text-amber-400" : "text-slate-400"}">
+          <div class="flex items-center gap-1 shrink-0">
+            ${
+              ch.isBuiltInTop
+                ? ""
+                : `<button onclick="moveChannelToTop('${ch.id}', event)" title="${t("moveTopTitle")}" class="p-1.5 rounded-lg bg-slate-900/70 hover:bg-slate-700 text-slate-400 hover:text-white">
+                    <i data-lucide="arrow-up-to-line" class="w-3.5 h-3.5"></i>
+                  </button>`
+            }
+            <button onclick="togglePinChannel('${ch.id}', event)" title="${t("pinTitle")}" class="p-1.5 rounded-lg bg-slate-900/70 hover:bg-slate-700 ${
+              ch.isPinned ? "text-amber-400" : "text-slate-400 hover:text-white"
+            }">
               <i data-lucide="pin" class="w-3.5 h-3.5"></i>
             </button>
-            <button onclick="toggleFavoriteChannel('${ch.id}')" title="${t("favChannel")}" class="p-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-700 ${isFav ? "text-rose-400" : "text-slate-400"}">
+            <button onclick="toggleFavoriteChannel('${ch.id}', event)" title="${t("favTitle")}" class="p-1.5 rounded-lg bg-slate-900/70 hover:bg-slate-700 ${
+              ch.isFavorite ? "text-rose-400" : "text-slate-400 hover:text-white"
+            }">
               <i data-lucide="heart" class="w-3.5 h-3.5"></i>
             </button>
-            <button onclick="deleteChannel('${ch.id}')" title="${t("delChannel")}" class="p-1.5 rounded-lg bg-slate-900/80 hover:bg-red-900/60 text-slate-400 hover:text-red-300">
-              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-            </button>
+            ${
+              ch.isBuiltInTop
+                ? ""
+                : `<button onclick="deleteChannel('${ch.id}', event)" title="${t("delTitle")}" class="p-1.5 rounded-lg bg-slate-900/70 hover:bg-red-900/60 text-slate-400 hover:text-red-300">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>`
+            }
           </div>
         `;
-        container.appendChild(item);
+
+        container.appendChild(card);
       });
 
       if (window.lucide) lucide.createIcons();
     }
 
     // =========================================================================
-    // 4. M3U PARSER & PLAYLIST LOADER
+    // 4. M3U PARSER & CORS-BYPASSING PLAYLIST LOADER
     // =========================================================================
+    const CORS_PROXIES = [
+      (u) => `https://corsproxy.io/?${encodeURIComponent(u)}`,
+      (u) => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
+      (u) => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`
+    ];
+
+    async function fetchTextWithCorsBypass(targetUrl) {
+      // 1. Try direct fetch first
+      try {
+        const directResp = await fetch(targetUrl);
+        if (directResp.ok) {
+          const txt = await directResp.text();
+          if (txt && txt.trim().length > 10) return txt;
+        }
+      } catch (e) {
+        // Direct fetch blocked by CORS; fall through to proxies
+      }
+
+      // 2. Try CORS proxy endpoints in order
+      for (const buildProxyUrl of CORS_PROXIES) {
+        try {
+          const proxiedUrl = buildProxyUrl(targetUrl);
+          const resp = await fetch(proxiedUrl);
+          if (resp.ok) {
+            const txt = await resp.text();
+            if (txt && txt.trim().length > 10) return txt;
+          }
+        } catch (e) {
+          // Try next proxy
+        }
+      }
+
+      throw new Error("All playlist fetch attempts failed");
+    }
+
     function parseM3U(text) {
       const lines = String(text || "").split(/\r?\n/);
       const parsed = [];
@@ -1723,9 +2303,7 @@
           const parsed = parseM3U(pl.content);
           state.baseChannels = parsed.length ? parsed : FALLBACK_SAMPLE_CHANNELS;
         } else if (pl.url) {
-          const resp = await fetch(pl.url);
-          if (!resp.ok) throw new Error("Network response not ok");
-          const rawText = await resp.text();
+          const rawText = await fetchTextWithCorsBypass(pl.url);
           const parsed = parseM3U(rawText);
           state.baseChannels = parsed.length ? parsed : FALLBACK_SAMPLE_CHANNELS;
         } else {
@@ -2087,219 +2665,6 @@
       }
     }
 
-    function playChannel(channelId) {
-      const channels = getOrderedChannels();
-      const ch = channels.find((c) => c.id === channelId);
-      if (!ch) return;
-
-      state.currentChannelId = ch.id;
-
-      const video = document.getElementById("video-player");
-      const welcomeAnimScreen = document.getElementById("welcome-anim-channel-screen");
-      const photoScreen = document.getElementById("photo-channel-screen");
-      const clockScreen = document.getElementById("clock-channel-screen");
-      const comingSoonScreen = document.getElementById("coming-soon-channel-screen");
-      const photoImg = document.getElementById("photo-channel-img");
-      const photoCaption = document.getElementById("photo-channel-caption");
-      const photoCaptionText = document.getElementById("photo-channel-caption-text");
-      const loader = document.getElementById("player-loader");
-      const placeholder = document.getElementById("player-placeholder");
-
-      if (placeholder) placeholder.classList.add("hidden");
-      if (liveClockInterval) {
-        clearInterval(liveClockInterval);
-        liveClockInterval = null;
-      }
-      if (ch.mediaType !== "welcome-anim") {
-        stopWelcomeAnimationAndMusic();
-        if (welcomeAnimScreen) welcomeAnimScreen.classList.add("hidden");
-      }
-
-      // Update OSD and Control Bar
-      const osdNum = document.getElementById("osd-ch-num");
-      const osdName = document.getElementById("osd-ch-name");
-      const osdGroup = document.getElementById("osd-ch-group");
-      const barNum = document.getElementById("bar-ch-number");
-      const barTitle = document.getElementById("bar-ch-title");
-      const barCat = document.getElementById("bar-ch-category");
-      const barLogo = document.getElementById("bar-ch-logo");
-
-      if (osdNum) osdNum.textContent = `#${ch.displayNumber}`;
-      if (osdName) osdName.textContent = ch.name;
-      if (osdGroup) osdGroup.textContent = ch.group || "Live TV";
-      if (barNum) barNum.textContent = `#${ch.displayNumber}`;
-      if (barTitle) barTitle.textContent = ch.name;
-      if (barCat) barCat.textContent = ch.group || "GPK BOX SMART IPTV";
-      if (barLogo) barLogo.src = ch.logo;
-
-      // Handle Animated Welcome (#1) vs Coming Soon (#3) vs Clock (#2) vs Photo vs 24/7 Loop Video vs Live HLS Stream
-      if (ch.mediaType === "welcome-anim") {
-        if (video) {
-          video.pause();
-          video.removeAttribute("src");
-        }
-        if (photoScreen) photoScreen.classList.add("hidden");
-        if (clockScreen) clockScreen.classList.add("hidden");
-        if (comingSoonScreen) comingSoonScreen.classList.add("hidden");
-        if (loader) loader.classList.add("hidden");
-        if (welcomeAnimScreen) welcomeAnimScreen.classList.remove("hidden");
-        startWelcomeChannelExperience();
-      } else if (ch.mediaType === "coming-soon") {
-        if (video) {
-          video.pause();
-          video.removeAttribute("src");
-        }
-        if (photoScreen) photoScreen.classList.add("hidden");
-        if (clockScreen) clockScreen.classList.add("hidden");
-        if (loader) loader.classList.add("hidden");
-        if (comingSoonScreen) comingSoonScreen.classList.remove("hidden");
-      } else if (ch.mediaType === "clock") {
-        if (video) {
-          video.pause();
-          video.removeAttribute("src");
-        }
-        if (photoScreen) photoScreen.classList.add("hidden");
-        if (comingSoonScreen) comingSoonScreen.classList.add("hidden");
-        if (loader) loader.classList.add("hidden");
-        updateLiveClockDisplay();
-        liveClockInterval = setInterval(updateLiveClockDisplay, 1000);
-        if (clockScreen) clockScreen.classList.remove("hidden");
-      } else if (ch.mediaType === "photo") {
-        if (video) {
-          video.pause();
-          video.removeAttribute("src");
-        }
-        if (clockScreen) clockScreen.classList.add("hidden");
-        if (comingSoonScreen) comingSoonScreen.classList.add("hidden");
-        if (loader) loader.classList.add("hidden");
-        if (photoImg) {
-          photoImg.style.display = "block";
-          photoImg.src = ch.url;
-        }
-        if (photoCaption && photoCaptionText) {
-          if (ch.captionText) {
-            photoCaptionText.textContent = ch.captionText;
-            photoCaption.classList.remove("hidden");
-          } else {
-            photoCaption.classList.add("hidden");
-          }
-        }
-        if (photoScreen) photoScreen.classList.remove("hidden");
-      } else if (ch.mediaType === "video-loop") {
-        if (photoScreen) photoScreen.classList.add("hidden");
-        if (clockScreen) clockScreen.classList.add("hidden");
-        if (comingSoonScreen) comingSoonScreen.classList.add("hidden");
-        if (loader) loader.classList.add("hidden");
-        if (video) {
-          video.loop = true;
-          video.src = ch.url;
-          video.play().catch(() => {
-            video.muted = true;
-            video.play().catch(() => {});
-          });
-        }
-      } else {
-        if (photoScreen) photoScreen.classList.add("hidden");
-        if (clockScreen) clockScreen.classList.add("hidden");
-        if (comingSoonScreen) comingSoonScreen.classList.add("hidden");
-        if (loader) loader.classList.remove("hidden");
-
-        if (video) {
-          video.loop = false;
-          const url = ch.url;
-          if (window.Hls && Hls.isSupported() && (url.includes(".m3u8") || !url.match(/\.(mp4|webm|ogg)(\?|$)/i))) {
-            const hls = new Hls({ enableWorker: true, lowLatencyMode: true });
-            state.hlsInstance = hls;
-            hls.loadSource(url);
-            hls.attachMedia(video);
-            hls.on(Hls.Events.MANIFEST_PARSED, () => {
-              if (loader) loader.classList.add("hidden");
-              video.play().catch(() => {
-                video.muted = true;
-                video.play().catch(() => {});
-              });
-            });
-            hls.on(Hls.Events.ERROR, (event, data) => {
-              if (data.fatal) {
-                if (loader) loader.classList.add("hidden");
-              }
-            });
-          } else {
-            video.src = url;
-            video.onloadeddata = () => {
-              if (loader) loader.classList.add("hidden");
-            };
-            video.onerror = () => {
-              if (loader) loader.classList.add("hidden");
-            };
-            video.play().catch(() => {
-              video.muted = true;
-              video.play().catch(() => {});
-            });
-          }
-        }
-      }
-
-      renderChannelList();
-    }
-
-    function playFirstChannel() {
-      const channels = getOrderedChannels();
-      if (channels.length > 0) {
-        playChannel(channels[0].id);
-      }
-    }
-
-    function nextChannel() {
-      const channels = getOrderedChannels();
-      if (!channels.length) return;
-      const idx = channels.findIndex((c) => c.id === state.currentChannelId);
-      const nextIdx = idx === -1 ? 0 : (idx + 1) % channels.length;
-      playChannel(channels[nextIdx].id);
-    }
-
-    function prevChannel() {
-      const channels = getOrderedChannels();
-      if (!channels.length) return;
-      const idx = channels.findIndex((c) => c.id === state.currentChannelId);
-      const prevIdx = idx <= 0 ? channels.length - 1 : idx - 1;
-      playChannel(channels[prevIdx].id);
-    }
-
-    function togglePlayPause() {
-      const video = document.getElementById("video-player");
-      if (!video || !video.src) return;
-      if (video.paused) video.play().catch(() => {});
-      else video.pause();
-    }
-
-    function toggleMute() {
-      const video = document.getElementById("video-player");
-      const btn = document.getElementById("mute-btn");
-      if (!video) return;
-      video.muted = !video.muted;
-      if (btn) {
-        btn.innerHTML = video.muted
-          ? `<i data-lucide="volume-x" class="w-4 h-4 text-red-400"></i>`
-          : `<i data-lucide="volume-2" class="w-4 h-4"></i>`;
-        if (window.lucide) lucide.createIcons();
-      }
-    }
-
-    function toggleTheaterMode() {
-      document.body.classList.toggle("theater-active");
-    }
-
-    function toggleFullscreen() {
-      const container = document.getElementById("player-container");
-      if (!container) return;
-      if (!document.fullscreenElement) {
-        container.requestFullscreen().catch(() => {});
-      } else {
-        document.exitFullscreen().catch(() => {});
-      }
-    }
-
     // =========================================================================
     // 7. SETTINGS MODAL, ADMIN PIN & MEDIA/PLAYLIST UPLOADS
     // =========================================================================
@@ -2410,8 +2775,9 @@
           mediaType: isImage ? "photo" : "video-loop"
         };
         state.customChannels = [newCh, ...state.customChannels];
-        state.topOrderIds = [newCh.id, ...state.topOrderIds.filter((id) => id !== newCh.id)];
-        safeSetJSON(STORAGE_KEYS.CUSTOM_CHANNELS, state.customChannels.filter((c) => c.id !== WELCOME_PHOTO_CHANNEL.id && c.id !== CLOCK_DATE_CHANNEL.id && c.id !== COMING_SOON_CHANNEL.id));
+        const builtInIds = BUILTIN_TOP_CHANNELS.map((c) => c.id);
+        state.topOrderIds = [...builtInIds, newCh.id, ...state.topOrderIds.filter((id) => id !== newCh.id && !builtInIds.includes(id))];
+        safeSetJSON(STORAGE_KEYS.CUSTOM_CHANNELS, state.customChannels.filter((c) => !builtInIds.includes(c.id)));
         safeSetJSON(STORAGE_KEYS.TOP_ORDER, state.topOrderIds);
 
         if (nameInput) nameInput.value = "";
@@ -2502,6 +2868,8 @@
     }
 
     document.addEventListener("DOMContentLoaded", () => {
+      document.documentElement.lang = state.lang;
+      document.documentElement.dir = state.lang === "ku" ? "rtl" : "ltr";
       setTheme(state.theme);
       applyTranslations();
 
@@ -2550,7 +2918,9 @@
 
       if (window.lucide) lucide.createIcons();
 
-      // Immediately play Channel #1 ("welcome to GPKbox iptv" photo channel) & load playlist
+      // Immediately render & play Channel #1 ("Welcome to GPKbox (EN / کوردی)") & load playlist
+      renderCategoryOptions();
+      renderChannelList();
       playFirstChannel();
       loadPlaylist(state.activePlaylistId, false);
     });
